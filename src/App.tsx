@@ -12,7 +12,7 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { pushBackHandler, runBackHandlers } from './utils/backStack';
 
 function AppShell() {
-  const { role, setRole, customerTab, setCustomerTab, selectedCategoryId, setSelectedCategoryId, isLoading, loadError, allCities, resetToDefault } = useApp();
+  const { role, setRole, customerTab, setCustomerTab, selectedCategoryId, setSelectedCategoryId, selectedSubcategoryId, setSelectedSubcategoryId, isLoading, loadError, allCities, resetToDefault } = useApp();
   const [isCityOpen, setCityOpen] = useState(false);
   const [isAccountOpen, setAccountOpen] = useState(false);
 
@@ -21,7 +21,7 @@ function AppShell() {
   useEffect(() => {
     return pushBackHandler(() => {
       if (selectedCategoryId) {
-        if (window.history.state?.homeservCat) window.history.back();
+        if (selectedSubcategoryId) setSelectedSubcategoryId(null);
         else setSelectedCategoryId(null);
         return true;
       }
@@ -35,7 +35,7 @@ function AppShell() {
       }
       return false;
     });
-  }, [role, customerTab, selectedCategoryId, setRole, setCustomerTab, setSelectedCategoryId]);
+  }, [role, customerTab, selectedSubcategoryId, setSelectedSubcategoryId, selectedCategoryId, setRole, setCustomerTab, setSelectedCategoryId]);
 
   // Wire the Android hardware Back button (no-op in a normal browser).
   useEffect(() => {
