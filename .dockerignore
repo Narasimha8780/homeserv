@@ -4,6 +4,14 @@ dist-ssr
 .git
 .env
 android
-server
+# Frontend service selections share this catalog with the API. Include only
+# the catalog and its TypeScript declaration, not the backend dependencies.
+server/*
+!server/src/
+server/src/*
+!server/src/data/
+server/src/data/*
+!server/src/data/serviceSubcategories.js
+!server/src/data/serviceSubcategories.d.ts
 *.local
 .DS_Store
