@@ -14,6 +14,7 @@ const captainSchema = new mongoose.Schema(
     cityId: { type: String, required: true },
     areas: { type: [String], default: [] },
     categories: { type: [String], default: [] },
+    subcategories: { type: [String], default: [] },
     experienceYears: { type: Number, default: 0 },
     bio: { type: String, default: '' },
     languages: { type: [String], default: [] },

@@ -1,3 +1,5 @@
+import { Category } from '../models/Category.js';
+import { validateCaptainSubcategories } from '../utils/captainServices.js';
 import { Router } from 'express';
 import { Captain } from '../models/Captain.js';
 import { validatePin, hashPin } from '../utils/pin.js';
@@ -18,6 +20,16 @@ captainsRouter.post('/', async (req, res) => {
 
   if (!name || !cityId || !categories?.length || !areas?.length) {
     return res.status(400).json({ error: 'Missing required fields' });
+  }
+
+  if (!Array.isArray(categories) || categories.some((id) => typeof id !== 'string')) {
+    return res.status(400).json({ error: 'Categories must be a list of service IDs.' });
+  }
+  let subcategories;
+  try {
+    subcategories = validateCaptainSubcategories(req.body.subcategories, categories, await Category.find().lean());
+  } catch (error) {
+    return res.status(400).json({ error: error.message });
   }
 
   const pinError = validatePin(pin);
@@ -45,6 +57,7 @@ captainsRouter.post('/', async (req, res) => {
     cityId,
     areas,
     categories,
+    subcategories,
     experienceYears: experienceYears || 0,
     bio: bio || 'Experienced local professional ready to help with your requirements.',
     languages: languages || [],
@@ -65,6 +78,15 @@ captainsRouter.patch('/:id', async (req, res) => {
   const updates = {};
   for (const key of allowed) {
     if (key in req.body) updates[key] = req.body[key];
+  }
+  if ('subcategories' in req.body) {
+    const existing = await Captain.findById(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Captain not found' });
+    try {
+      updates.subcategories = validateCaptainSubcategories(req.body.subcategories, existing.categories, await Category.find().lean());
+    } catch (error) {
+      return res.status(400).json({ error: error.message });
+    }
   }
   const captain = await Captain.findByIdAndUpdate(req.params.id, updates, { new: true });
   if (!captain) return res.status(404).json({ error: 'Captain not found' });

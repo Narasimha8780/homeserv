@@ -1,3 +1,4 @@
+import { CaptainSubcategorySelect } from '../common/CaptainSubcategorySelect';
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Avatar } from '../ui/Avatar';
@@ -13,6 +14,7 @@ export const CaptainDashboard: React.FC<{ onOpenTab: (tab: CaptainTab) => void }
   const { currentCaptain, categories, toggleAvailability, updateCaptainProfile, t } = useApp();
 
   const [isEditing, setEditing] = useState(false);
+  const [subcategories, setSubcategories] = useState<string[]>(currentCaptain?.subcategories || []);
   const [bio, setBio] = useState(currentCaptain?.bio || '');
   const [areasInput, setAreasInput] = useState(currentCaptain?.areas.join(', ') || '');
   const [startingPrice, setStartingPrice] = useState(String(currentCaptain?.startingPrice ?? ''));
@@ -50,6 +52,7 @@ export const CaptainDashboard: React.FC<{ onOpenTab: (tab: CaptainTab) => void }
   const handleSaveEdit = () => {
     updateCaptainProfile(cap.id, {
       bio,
+      subcategories,
       areas: areasInput.split(',').map((a) => a.trim()).filter(Boolean),
       startingPrice: startingPrice ? Number(startingPrice) : undefined,
     });
@@ -174,6 +177,7 @@ export const CaptainDashboard: React.FC<{ onOpenTab: (tab: CaptainTab) => void }
           ) : (
             <div className="space-y-4">
               <div>
+                <CaptainSubcategorySelect categories={categories} selectedCategories={cap.categories} value={subcategories} onChange={setSubcategories} />
                 <label className="field-label" htmlFor="edit-bio">Bio</label>
                 <textarea id="edit-bio" rows={4} value={bio} onChange={(e) => setBio(e.target.value)} className="input resize-none" />
                 <p className="mt-1 text-xs text-ink-3">{bio.trim().length} characters · 60+ recommended</p>

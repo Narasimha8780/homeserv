@@ -12,7 +12,7 @@ const ServiceArtwork: React.FC<{ id: string }> = ({ id }) => {
   ) : <span className="subcategory-art flex items-center justify-center bg-info-soft text-info-ink"><Wrench className="w-7 h-7" /></span>;
 };
 
-export const SubcategoryServices: React.FC<{ categoryId: string; title: string }> = ({ categoryId, title }) => {
+export const SubcategoryServices: React.FC<{ categoryId: string; title: string; selectedId?: string; onSelect: (id: string) => void }> = ({ categoryId, title, selectedId, onSelect }) => {
   const services = getServiceSubcategories(categoryId, title);
   if (!services.length) return null;
   const hasFeaturedArtwork = ['spa', 'barber', 'plumber', 'ac-repair', 'electrician', 'driver', 'carpenter', 'painter', 'interior', 'home-cleaning', 'insta-help', 'events', 'photography'].includes(getRootCategoryKey(categoryId, title));
@@ -27,8 +27,11 @@ export const SubcategoryServices: React.FC<{ categoryId: string; title: string }
           <ul className="subcategory-grid">
             {services.filter((service) => (service.section || '') === section).map((service: ServiceSubcategory) => (
               <li key={service.id} className="subcategory-tile" data-service-id={service.id}>
+                <button type="button" onClick={() => onSelect(service.id)} aria-pressed={selectedId === service.id}
+                  className="flex flex-col items-center gap-2 rounded-2xl p-1 focus-visible:outline-2 focus-visible:outline-blue-600 hover:bg-info-soft aria-pressed:bg-info-soft aria-pressed:ring-2 aria-pressed:ring-blue-600 w-full">
                 <ServiceArtwork id={service.id} />
                 <span className="subcategory-label text-xs sm:text-sm font-semibold text-ink leading-snug">{service.title}</span>
+                </button>
               </li>
             ))}
           </ul>

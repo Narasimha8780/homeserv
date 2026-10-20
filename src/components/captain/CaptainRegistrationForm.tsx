@@ -1,3 +1,5 @@
+import { CaptainSubcategorySelect } from '../common/CaptainSubcategorySelect';
+import { offeredServiceOptions } from '../../utils/captainServices';
 import React, { useState } from 'react';
 import { PinInput, PIN_LENGTH } from '../common/PinInput';
 import { PhoneOtpVerifier } from '../common/PhoneOtpVerifier';
@@ -36,6 +38,7 @@ export const CaptainRegistrationForm: React.FC<{
   const [selectedCity, setSelectedCity] = useState<City | null>(allCities[0] || null);
   const [areasInput, setAreasInput] = useState('');
   const [selectedCategories, setSelectedCategories] = useState<ServiceCategoryId[]>([]);
+  const [selectedSubcategories, setSelectedSubcategories] = useState<string[]>([]);
   const [experienceYears, setExperienceYears] = useState('2');
   const [bio, setBio] = useState('');
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>(['Hindi']);
@@ -53,6 +56,10 @@ export const CaptainRegistrationForm: React.FC<{
   const toggleCategory = (id: ServiceCategoryId) => {
     const parent = categories.find((category) => category.id === id);
     const children = parent ? getCategoryChildren(parent, categories).map((category) => category.id) : [];
+    if (selectedCategories.includes(id)) {
+      const removed = offeredServiceOptions({ categories: [id] }, categories).map((s) => s.id);
+      setSelectedSubcategories((prev) => prev.filter((service) => !removed.includes(service)));
+    }
     setSelectedCategories((prev) => (prev.includes(id) ? prev.filter((value) => value !== id && !children.includes(value)) : [...prev, id]));
   };
 
@@ -93,6 +100,7 @@ export const CaptainRegistrationForm: React.FC<{
         cityId: selectedCity!.id,
         areas: areasInput.split(',').map((a) => a.trim()).filter(Boolean),
         categories: selectedCategories,
+        subcategories: selectedSubcategories.filter((id) => offeredServiceOptions({ categories: selectedCategories }, categories).some((s) => s.id === id)),
         experienceYears: Number(experienceYears) || 0,
         bio: bio.trim() || 'Experienced local professional ready to help with your requirements.',
         languages: selectedLanguages,
@@ -230,18 +238,8 @@ export const CaptainRegistrationForm: React.FC<{
                 );
               })}
           </div>
-          {getRootCategories(categories).filter((parent) => selectedCategories.includes(parent.id)).map((parent) => {
-            const children = getCategoryChildren(parent, categories).filter((category) => category.isActive);
-            return children.length > 0 && (
-              <fieldset key={parent.id} className="rounded-2xl border border-line bg-surface-2 p-4">
-                <legend className="px-2 text-sm font-bold text-ink">Specialist services within {parent.title}</legend>
-                <p className="text-xs text-ink-2 mb-3">Optional: select the specialist services you offer.</p>
-                <div className="flex flex-wrap gap-3">
-                  {children.map((child) => <label key={child.id} className="flex items-center gap-2 text-sm text-ink"><input type="checkbox" className="w-4 h-4 accent-blue-600" checked={selectedCategories.includes(child.id)} onChange={() => toggleCategory(child.id)} />{child.title}</label>)}
-                </div>
-              </fieldset>
-            );
-          })}
+          <CaptainSubcategorySelect categories={categories} selectedCategories={selectedCategories}
+            value={selectedSubcategories} onChange={setSelectedSubcategories} />
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="field-label" htmlFor="reg-exp">Experience (years)</label>

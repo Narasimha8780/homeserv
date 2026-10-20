@@ -54,6 +54,7 @@ export interface Captain {
   cityId: CityId;
   areas: string[];
   categories: ServiceCategoryId[];
+  subcategories?: string[];
   experienceYears: number;
   bio: string;
   languages: string[];
