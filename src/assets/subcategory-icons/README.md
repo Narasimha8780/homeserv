@@ -23,8 +23,10 @@ groups. Beauty uses Facials and Saree Draping / Pre-pleating, with Saree Draping
 Mehendi Services and Bridal Makeup & Hairstyling nested here rather than on the
 home screen. Existing category IDs and professional references are preserved.
 
-These are descriptive service examples. Providers are listed by their registered
-category; customers should confirm the exact work directly with a professional.
+Customers can select a service tile to filter professionals by their saved subcategory
+choices. Root pages aggregate providers across that category. Older specialist category
+registrations still match the corresponding service; root-only profiles must add their
+subcategories before appearing in a specific-service filter.
 
 Run `node tests/subcategory-icons.test.mjs` to verify all assets, uniqueness,
 dimensions, category counts, aliases and the parent/child grouping.

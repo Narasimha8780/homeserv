@@ -1,3 +1,5 @@
+import { captainOffersService } from '../../utils/captainServices';
+import { getServiceSubcategories } from '../../data/serviceSubcategories';
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import type { Captain } from '../../types';
@@ -18,12 +20,15 @@ export const CategoryView: React.FC<{
   onOpenProfile: (captain: Captain) => void;
 }> = ({ categoryId, onBack, onOpenProfile }) => {
   const { categories, captains, searchQuery, setSearchQuery, selectedCity, t } = useApp();
+  const [selectedService, setSelectedService] = useState<{ categoryId: string; id: string } | null>(null);
+  const serviceId = selectedService?.categoryId === categoryId ? selectedService.id : undefined;
   const [sortKey, setSortKey] = useState<SortKey>('rating');
   const [availableOnly, setAvailableOnly] = useState(false);
 
   const isAll = categoryId === 'all';
   const category = categories.find((c) => c.id === categoryId);
   const title = isAll ? 'All Professionals' : category?.title || 'Category';
+  const serviceTitle = getServiceSubcategories(categoryId, title).find((s) => s.id === serviceId)?.title;
   const categoryTitle = (id: string) => categories.find((c) => c.id === id)?.title || '';
 
   const groupIds = useMemo(() => category ? getCategoryGroupIds(category, categories) : new Set([categoryId]), [category, categories, categoryId]);
@@ -41,6 +46,7 @@ export const CategoryView: React.FC<{
 
   const q = searchQuery.trim().toLowerCase();
   const list = inCategory
+    .filter((cap) => !serviceId || captainOffersService(cap, serviceId, categories))
     .filter((cap) => matchesQuery(cap, q, categoryTitle))
     .filter((cap) => !availableOnly || cap.isAvailable)
     .sort((a, b) => {
@@ -94,7 +100,12 @@ export const CategoryView: React.FC<{
         </div>
       </header>
 
-      {!isAll && <SubcategoryServices categoryId={categoryId} title={title} />}
+      {!isAll && <SubcategoryServices categoryId={categoryId} title={title} selectedId={serviceId} onSelect={(id) => setSelectedService({ categoryId, id })} />}
+
+      {serviceId && <div className="mt-5 flex flex-wrap items-center gap-3" role="status">
+        <span className="text-sm font-semibold text-ink">{serviceTitle}: {list.length} professionals</span>
+        <button className="btn btn-secondary h-9 px-3" onClick={() => setSelectedService(null)}>Show all services</button>
+      </div>}
 
       <div className="mt-7 flex flex-col lg:flex-row lg:items-center gap-3">
         <div className="relative flex-1" role="search">
@@ -135,7 +146,7 @@ export const CategoryView: React.FC<{
             icon={<Users className="w-7 h-7" />}
             title={t('noResults')}
             body={
-              q || availableOnly
+              q || availableOnly || serviceId
                 ? t('noMatchBody')
                 : t('emptyCategoryBody', { category: title, city: selectedCity.name })
             }

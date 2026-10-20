@@ -32,6 +32,7 @@ export interface OtpSendResult {
 }
 
 export interface CaptainRegistrationInput {
+  subcategories?: string[];
   name: string;
   pin: string;
   verificationToken: string;

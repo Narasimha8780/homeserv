@@ -1,3 +1,4 @@
+import { captainServiceTitles } from '../../utils/captainServices';
 import React, { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Sheet, SheetBody, SheetFooter } from '../ui/Sheet';
@@ -29,7 +30,7 @@ export const CaptainProfileSheet: React.FC<{
 
   const favorite = isFavorite(captain.id);
   const captainReviews = reviews.filter((r) => r.captainId === captain.id);
-  const titles = captain.categories.map((id) => categories.find((c) => c.id === id)?.title).filter(Boolean) as string[];
+  const titles = [...new Set([...captain.categories.map((id) => categories.find((c) => c.id === id)?.title).filter(Boolean), ...captainServiceTitles(captain)])] as string[];
 
   const handleShare = async () => {
     const text = `${captain.name} — ${titles.join(', ')} in ${selectedCity.name}, verified on HomeServ.\nCall: ${captain.phone}`;

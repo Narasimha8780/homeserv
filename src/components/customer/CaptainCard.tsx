@@ -1,3 +1,4 @@
+import { captainServiceTitles } from '../../utils/captainServices';
 import React from 'react';
 import type { Captain, ServiceCategory } from '../../types';
 import { useApp } from '../../context/AppContext';
@@ -15,7 +16,7 @@ export const CaptainCard: React.FC<{
   const { isFavorite, toggleFavorite, recordContactClick, t } = useApp();
   const favorite = isFavorite(captain.id);
 
-  const titles = captain.categories.map((id) => categories.find((c) => c.id === id)?.title).filter(Boolean) as string[];
+  const titles = [...new Set([...captain.categories.map((id) => categories.find((c) => c.id === id)?.title).filter(Boolean), ...captainServiceTitles(captain)])] as string[];
   const areaText =
     captain.areas.length > 1 ? `${captain.areas[0]} +${captain.areas.length - 1}` : captain.areas[0] || '';
 
