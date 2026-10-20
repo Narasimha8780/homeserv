@@ -4,7 +4,7 @@ import { AdminOverviewTab } from './AdminOverviewTab';
 import { AdminKycTab } from './AdminKycTab';
 import { AdminCategoriesTab } from './AdminCategoriesTab';
 import { AdminCitiesTab } from './AdminCitiesTab';
-import { Logo } from '../ui/Logo';
+import { HomeBrand } from '../ui/HomeBrand';
 import { LayoutDashboard, ShieldCheck, Grid3x3, MapPin, Sun, Moon } from 'lucide-react';
 
 export const AdminApp: React.FC = () => {
@@ -22,7 +22,7 @@ export const AdminApp: React.FC = () => {
     <div className="min-h-dvh">
       <header className="sticky top-0 z-40 glass border-b border-line pt-safe">
         <div className="max-w-6xl mx-auto h-16 px-4 sm:px-6 flex items-center gap-3">
-          <Logo />
+          <HomeBrand />
           <span className="pill bg-info-soft text-info-ink">Admin</span>
           <button
             onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
