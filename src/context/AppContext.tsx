@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect, useMemo, type ReactNode } from 'react';
+import { servicePath, readServicePath } from '../utils/serviceRoutes';
+import React, { createContext, useContext, useState, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import type {
   AppRole,
   AppLanguage,
@@ -59,6 +60,8 @@ interface AppContextType {
 
   customerTab: 'home' | 'favorites';
   setCustomerTab: (tab: 'home' | 'favorites') => void;
+  selectedSubcategoryId: string | null;
+  setSelectedSubcategoryId: (id: string | null) => void;
   selectedCategoryId: string | null;
   setSelectedCategoryId: (id: string | null) => void;
   captainTab: 'dashboard' | 'reviews' | 'kyc';
@@ -149,7 +152,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   );
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() => resolveTheme(theme));
   const [customerTab, setCustomerTab] = useState<'home' | 'favorites'>('home');
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const [selectedCategoryId, setCategoryState] = useState<string | null>(null);
   const [captainTab, setCaptainTab] = useState<'dashboard' | 'reviews' | 'kyc'>('dashboard');
   const [adminTab, setAdminTab] = useState<'overview' | 'kyc' | 'categories' | 'cities'>('overview');
 
@@ -158,6 +161,41 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
+  const [selectedSubcategoryId, setSubcategoryState] = useState<string | null>(null);
+  const routeInitialized = useRef(false);
+  const writeServiceRoute = (categoryId: string | null, subcategoryId: string | null) => {
+    const path = servicePath(categoryId, subcategoryId, categories);
+    if (window.location.pathname !== path) {
+      window.history.pushState({ homeservCat: categoryId }, '', path);
+    }
+  };
+  const setSelectedCategoryId = (id: string | null) => {
+    setCategoryState(id);
+    setSubcategoryState(null);
+    writeServiceRoute(id, null);
+  };
+  const setSelectedSubcategoryId = (id: string | null) => {
+    setSubcategoryState(id);
+    writeServiceRoute(selectedCategoryId, id);
+  };
+  useEffect(() => {
+    if (!categories.length) return;
+    const restore = () => {
+      const route = readServicePath(window.location.pathname, categories);
+      if (route?.categoryId) setRole('customer');
+      setCategoryState(route?.categoryId || null);
+      setSubcategoryState(route?.subcategoryId || null);
+      setCustomerTab('home');
+      setSearchQuery('');
+      window.scrollTo({ top: 0 });
+    };
+    if (!routeInitialized.current) {
+      routeInitialized.current = true;
+      restore();
+    }
+    window.addEventListener('popstate', restore);
+    return () => window.removeEventListener('popstate', restore);
+  }, [categories]);
   const [captains, setCaptains] = useState<Captain[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [favorites, setFavorites] = useState<string[]>(initialPrefs.favorites || []);
@@ -428,6 +466,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         resolvedTheme,
         customerTab,
         setCustomerTab,
+        selectedSubcategoryId,
+        setSelectedSubcategoryId,
         selectedCategoryId,
         setSelectedCategoryId,
         captainTab,

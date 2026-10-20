@@ -19,9 +19,8 @@ export const CategoryView: React.FC<{
   onBack: () => void;
   onOpenProfile: (captain: Captain) => void;
 }> = ({ categoryId, onBack, onOpenProfile }) => {
-  const { categories, captains, searchQuery, setSearchQuery, selectedCity, t } = useApp();
-  const [selectedService, setSelectedService] = useState<{ categoryId: string; id: string } | null>(null);
-  const serviceId = selectedService?.categoryId === categoryId ? selectedService.id : undefined;
+  const { categories, captains, searchQuery, setSearchQuery, selectedCity, selectedSubcategoryId, setSelectedSubcategoryId, t } = useApp();
+  const serviceId = selectedSubcategoryId || undefined;
   const [sortKey, setSortKey] = useState<SortKey>('rating');
   const [availableOnly, setAvailableOnly] = useState(false);
 
@@ -63,7 +62,7 @@ export const CategoryView: React.FC<{
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 animate-page-enter">
-      <button onClick={onBack} className="btn btn-ghost h-10 pl-2 pr-4 -ml-2 text-[15px]">
+      <button onClick={() => serviceId ? setSelectedSubcategoryId(null) : onBack()} className="btn btn-ghost h-10 pl-2 pr-4 -ml-2 text-[15px]">
         <ArrowLeft className="w-5 h-5" />
         {t('back')}
       </button>
@@ -100,11 +99,11 @@ export const CategoryView: React.FC<{
         </div>
       </header>
 
-      {!isAll && <SubcategoryServices categoryId={categoryId} title={title} selectedId={serviceId} onSelect={(id) => setSelectedService({ categoryId, id })} />}
+      {!isAll && <SubcategoryServices categoryId={categoryId} title={title} selectedId={serviceId} onSelect={(id) => setSelectedSubcategoryId(id)} />}
 
       {serviceId && <div className="mt-5 flex flex-wrap items-center gap-3" role="status">
         <span className="text-sm font-semibold text-ink">{serviceTitle}: {list.length} professionals</span>
-        <button className="btn btn-secondary h-9 px-3" onClick={() => setSelectedService(null)}>Show all services</button>
+        <button className="btn btn-secondary h-9 px-3" onClick={() => setSelectedSubcategoryId(null)}>Show all services</button>
       </div>}
 
       <div className="mt-7 flex flex-col lg:flex-row lg:items-center gap-3">
