@@ -49,14 +49,12 @@ export const SERVICE_SUBCATEGORIES: Record<string, ServiceSubcategory[]> = {
     { id: 'home-cleaning-kitchen-cleaning', title: "Kitchen Cleaning" },
   ],
   'photography': [
-    { id: 'photography-wedding-photography', title: "Wedding Photography" },
-    { id: 'photography-portrait-photography', title: "Portrait Photography" },
-    { id: 'photography-event-photography', title: "Event Photography" },
+    { id: 'photography-wedding-photography', title: "Wedding/Event Photography" },
+    { id: 'photography-mobile-shoot', title: "Mobile Shoot & Insta Delivery" },
   ],
   'events': [
-    { id: 'events-wedding-decoration', title: "Wedding Decoration" },
-    { id: 'events-birthday-decoration', title: "Birthday Decoration" },
-    { id: 'events-event-planning', title: "Event Planning" },
+    { id: 'events-wedding-decoration', title: "Wedding/Event Decor" },
+    { id: 'events-surprise-celebrations', title: "Surprise Celebrations" },
   ],
   'ac-repair': [
     { id: 'ac-repair-ac', title: "AC", section: 'Large appliances' },

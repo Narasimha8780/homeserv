@@ -1,9 +1,10 @@
 # Sub-service artwork
 
-57 individual 192 × 192 PNG assets. Filenames match the stable service IDs in
+55 individual 192 × 192 PNG assets. Filenames match the stable service IDs in
 `src/data/serviceSubcategories.ts`; no contact details, labels, prices or timing
-claims are embedded in the artwork. Beauty, men’s salon, plumbing, appliance, electrician, driver, carpenter, painter, interior, home cleaning and Insta Help tiles use individual background colours and softly shaded
-illustrations matching the supplied reference. The UI supplies accessible text labels and
+claims are embedded in the artwork. Subcategory backgrounds follow their root category's
+colour family. Beauty & Personal Care uses lavender for its root and all ten sub-services.
+The UI supplies accessible text labels and
 rounded corners. Original main category and launcher icons are retained.
 
 | Parent category | Service examples |
@@ -13,7 +14,9 @@ rounded corners. Original main category and launcher icons are retained.
 | Men's Salon | 5 |
 | Pest Control | 2 |
 | Insta Help | 2 |
-| Each of the other 9 main categories | 3 |
+| Events | 2 |
+| Photography | 2 |
+| Each of the other 7 main categories | 3 |
 
 The appliance section follows the reference's Large appliances / Other appliances
 groups. Beauty uses Facials and Saree Draping / Pre-pleating, with Saree Draping,
