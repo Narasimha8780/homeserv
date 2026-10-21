@@ -16,6 +16,12 @@ function AppShell() {
   const [isCityOpen, setCityOpen] = useState(false);
   const [isAccountOpen, setAccountOpen] = useState(false);
 
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) return;
+    document.documentElement.dataset.browserUi = 'monochrome';
+    return () => { delete document.documentElement.dataset.browserUi; };
+  }, []);
+
   // Page-level Back: category page -> grid, other tab -> Home, captain area -> customer.
   // (Open sheets register their own, higher-priority Back handlers.)
   useEffect(() => {
@@ -57,7 +63,7 @@ function AppShell() {
   if (allCities.length === 0) return <EmptyScreen onRetry={resetToDefault} />;
 
   return (
-    <div className={`min-h-dvh flex flex-col ${role === 'customer' ? 'customer-shell' : 'captain-shell'}`}>
+    <div className={`min-h-dvh flex flex-col ${role === 'customer' ? 'customer-shell' : 'captain-shell'} ${!Capacitor.isNativePlatform() ? 'browser-monochrome' : ''}`}>
       <AppHeader onOpenCity={() => setCityOpen(true)} onOpenAccount={() => setAccountOpen(true)} />
 
       <div className="flex-1">

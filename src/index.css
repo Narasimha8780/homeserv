@@ -727,3 +727,85 @@
 @media (prefers-reduced-motion:reduce) {
   .new-home-collage img, .new-home-collection img, .browser-dashboard .home-service-tile, .new-home-quick-grid button > span { transition: none; transform: none; }
 }
+
+/* Monochrome browser experiment: top navigation keeps the approved brand colors.
+   Filter content regions separately so fixed mobile navigation and portal dialogs
+   retain their normal positioning and the source artwork stays unchanged. */
+[data-browser-ui="monochrome"] .browser-monochrome main,
+[data-browser-ui="monochrome"] .browser-monochrome .bottom-nav,
+[data-browser-ui="monochrome"] .browser-monochrome > footer,
+[data-browser-ui="monochrome"] body > .fixed {
+  filter: grayscale(1);
+}
+[data-browser-ui="monochrome"] .browser-monochrome > :not(header) {
+  --info-ink: #333338;
+  --info-soft: #f3f3f5;
+  --accent-ink: #333338;
+  --accent-soft: #ededf0;
+  --dashboard-wash: #f6f6f7;
+}
+[data-browser-ui="monochrome"] .browser-dashboard .home-search {
+  border-color: #dcdce1;
+  border-radius: 10px;
+}
+[data-browser-ui="monochrome"] .browser-dashboard .home-search:focus-within {
+  outline-color: #55555d;
+}
+[data-browser-ui="monochrome"] .browser-dashboard .new-home-picker {
+  border-color: #e2e2e6;
+  box-shadow: 0 6px 24px -20px #20202440;
+}
+[data-browser-ui="monochrome"] .browser-dashboard .new-home-quick-grid button > span {
+  background: #f3f3f5;
+}
+[data-browser-ui="monochrome"] .browser-dashboard .new-home-quick-grid button:hover > span {
+  background: #e9e9ed;
+}
+[data-browser-ui="monochrome"] .browser-dashboard .home-service-tile:hover {
+  border-color: #777780;
+  box-shadow: 0 5px 20px #2020240a;
+}
+[data-browser-ui="monochrome"] .browser-dashboard .new-collection-action,
+[data-browser-ui="monochrome"] .browser-dashboard .new-home-picker-all,
+[data-browser-ui="monochrome"] .browser-dashboard .home-signoff {
+  color: var(--ink);
+}
+[data-browser-ui="monochrome"] .browser-monochrome main .btn-primary:not(:disabled) {
+  background: #252529;
+  border-color: #252529;
+  color: #fff;
+  box-shadow: 0 3px 8px #20202420;
+}
+[data-browser-ui="monochrome"] .browser-dashboard .home-pro-banner {
+  background: #f5f5f7;
+  border-color: #e5e5e9;
+}
+[data-browser-ui="monochrome"] .browser-monochrome main :focus-visible,
+[data-browser-ui="monochrome"] .browser-monochrome .bottom-nav :focus-visible {
+  outline-color: #6d6d75;
+}
+[data-theme="dark"][data-browser-ui="monochrome"] .browser-monochrome > :not(header) {
+  --info-ink: #dedee3;
+  --info-soft: #28282e;
+  --accent-ink: #dedee3;
+  --accent-soft: #303036;
+  --dashboard-wash: #202024;
+}
+[data-theme="dark"][data-browser-ui="monochrome"] .browser-dashboard .new-home-quick-grid button > span {
+  background: #26262d;
+}
+[data-theme="dark"][data-browser-ui="monochrome"] .browser-dashboard .home-pro-banner {
+  background: #25252c;
+  border-color: #3a3a42;
+}
+[data-theme="dark"][data-browser-ui="monochrome"] .browser-dashboard .new-home-picker,
+[data-theme="dark"][data-browser-ui="monochrome"] .browser-dashboard .home-search {
+  border-color: #424249;
+}
+[data-theme="dark"][data-browser-ui="monochrome"] .browser-monochrome main .btn-primary:not(:disabled) {
+  background: #eeeef0;
+  color: #202024;
+  border-color: #eeeef0;
+}
+
+[data-theme="dark"][data-browser-ui="monochrome"] .browser-monochrome { background: #121215; }
