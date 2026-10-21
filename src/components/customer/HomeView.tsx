@@ -1,5 +1,8 @@
 import { Capacitor } from '@capacitor/core';
 import livingRoom from '../../assets/brand/dashboard-living-room.webp';
+import beautyPhoto from '../../assets/brand/dashboard-beauty.webp';
+import repairPhoto from '../../assets/brand/dashboard-repair.webp';
+import cleaningPhoto from '../../assets/brand/dashboard-cleaning.webp';
 import React, { useMemo } from 'react';
 import { usePopularCities } from '../../hooks/usePopularCities';
 import { matchesQuery } from '../../utils/search';
@@ -9,11 +12,11 @@ import { CaptainGrid } from './CaptainCard';
 import { CategoryIcon } from '../common/CategoryIcon';
 import { EmptyState } from '../ui/EmptyState';
 import { ALL_CATEGORIES_ICON_URL } from '../../utils/categoryIcons';
-import { getRootCategories } from '../../utils/categoryHierarchy';
+import { getRootCategories, getRootCategoryKey } from '../../utils/categoryHierarchy';
 import { getServiceSubcategories } from '../../data/serviceSubcategories';
 import { getServiceTagline } from '../../utils/serviceTaglines';
 import { firstName } from '../../utils/format';
-import { Search, X, BadgeCheck, Phone, Star, ChevronRight, ArrowUpRight, Briefcase, SearchX, MapPin, MapPinOff, House, Check, ArrowRight, Sparkles, ShieldCheck, HeartHandshake } from 'lucide-react';
+import { Search, X, BadgeCheck, Phone, Star, ChevronRight, ArrowUpRight, Briefcase, SearchX, MapPin, MapPinOff, House, Check, ArrowRight, ShieldCheck, HeartHandshake } from 'lucide-react';
 
 export const SectionHeader: React.FC<{ title: React.ReactNode; meta?: React.ReactNode }> = ({ title, meta }) => (
   <div className="flex items-end justify-between gap-3 mb-5">
@@ -31,6 +34,8 @@ export const HomeView: React.FC<{
   const popularCities = usePopularCities();
   const browserDashboard = !Capacitor.isNativePlatform();
   const activeCategories = getRootCategories(categories).filter((c) => c.isActive);
+  const quickCategories = ['spa', 'barber', 'ac-repair', 'home-cleaning', 'electrician', 'plumber']
+    .flatMap((key) => activeCategories.filter((c) => getRootCategoryKey(c.id, c.title) === key));
   const categoryTitle = (id: string) => categories.find((c) => c.id === id)?.title || '';
   const inCity = useMemo(
     () => captains.filter((cap) => cap.kycStatus === 'verified' && cap.cityId === selectedCity.id),
@@ -56,10 +61,10 @@ export const HomeView: React.FC<{
     <div className={`home-dashboard max-w-6xl mx-auto px-4 sm:px-6 animate-page-enter ${browserDashboard ? 'browser-dashboard' : ''}`}>
       <section className="home-hero" aria-labelledby="home-heading">
         <div className="min-w-0 relative z-10">
-          <p className="home-eyebrow home-greeting">{currentCustomer ? `${t('greeting')}, ${firstName(currentCustomer.name)}` : t('dashboardWelcome')}</p>
-          {browserDashboard && <span className="new-home-kicker"><span /> A little help. A better everyday.</span>}
-          <h1 id="home-heading" className="home-headline">{t('dashboardHeroStart')}<br /><span>{t('dashboardHeroEnd')}</span></h1>
-          <p className="mt-4 text-[15px] sm:text-lg text-ink-2 leading-relaxed max-w-lg">{t('dashboardIntro')}</p>
+          <p className={`home-eyebrow home-greeting ${browserDashboard ? 'sr-only' : ''}`}>{currentCustomer ? `${t('greeting')}, ${firstName(currentCustomer.name)}` : t('dashboardWelcome')}</p>
+          {browserDashboard && <span className="new-home-kicker">LOCAL EXPERTS. EVERYDAY EASE.</span>}
+          <h1 id="home-heading" className="home-headline">{browserDashboard ? 'Home services,' : t('dashboardHeroStart')}<br /><span>{browserDashboard ? 'made personal.' : t('dashboardHeroEnd')}</span></h1>
+          <p className="mt-4 text-[15px] sm:text-lg text-ink-2 leading-relaxed max-w-lg">{browserDashboard ? 'Find the right people for your home. Connect with local professionals, on your terms.' : t('dashboardIntro')}</p>
           <button onClick={onOpenCity} className="mt-4 hidden sm:inline-flex items-center gap-1.5 text-sm font-semibold text-info-ink rounded-lg py-1">
             <MapPin className="w-4 h-4" /><span>{selectedCity.name}</span><ChevronRight className="w-3.5 h-3.5" />
           </button>
@@ -75,17 +80,28 @@ export const HomeView: React.FC<{
               <button onClick={() => setSearchQuery('')} className="icon-btn !w-8 !h-8" aria-label="Clear search"><X className="w-4 h-4" /></button>
             ) : <span className="hidden sm:flex w-9 h-9 items-center justify-center rounded-xl bg-info-soft text-info-ink" aria-hidden="true"><ArrowRight className="w-4 h-4" /></span>}
           </div>
+          {browserDashboard && !q && <div className="new-home-picker">
+            <h2>What are you looking for?</h2>
+            <div className="new-home-quick-grid">{quickCategories.map((cat) => <button key={cat.id} onClick={() => onOpenCategory(cat.id)} aria-label={`Find ${cat.title}`}>
+              <span><CategoryIcon categoryId={cat.id} title={cat.title} iconName={cat.iconName} colorClass={cat.color} className="w-12 h-12" /></span>
+              <strong>{cat.title}</strong>
+            </button>)}</div>
+            <button className="new-home-picker-all" onClick={() => document.getElementById('services-heading')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })}>Explore all {activeCategories.length} services <ArrowRight size={14} /></button>
+          </div>}
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-ink-2">
             <span className="flex items-center gap-1.5"><BadgeCheck className="w-4 h-4 text-info-ink" />{t('dashboardVerified')}</span>
             <span className="flex items-center gap-1.5"><Phone className="w-3.5 h-3.5 text-success-ink" />{t('dashboardDirect')}</span>
             {availableCount > 0 && <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 bg-success rounded-full" />{availableCount} {t('availableOnly').toLowerCase()}</span>}
           </div>
         </div>
-        {browserDashboard ? <aside className="new-home-visual" aria-label="A welcoming home">
-          <img src={livingRoom} alt="A sunlit living room with a cream sofa, blue cushions and green plants" fetchPriority="high" width={960} height={720} />
-          <div className="new-home-image-label"><span className="new-home-label-icon"><House size={18} /></span><div><strong>More time for what matters.</strong><span>Leave the little things to local experts.</span></div></div>
-          <div className="new-home-note"><BadgeCheck size={20} /><span>Local people.<br /><strong>Real expertise.</strong></span></div>
-          <span className="new-home-image-caption">YOUR HOME, IN GOOD HANDS</span>
+        {browserDashboard ? <aside className="new-home-visual" aria-label="Care for every corner of your day">
+          <div className="new-home-collage">
+            <figure><img src={beautyPhoto} alt="Beauty professional providing a facial treatment" fetchPriority="high" width={550} height={550} /><figcaption>Time for you.</figcaption></figure>
+            <figure><img src={repairPhoto} alt="Technician servicing an air conditioner" fetchPriority="high" width={550} height={550} /><figcaption>Expert hands.</figcaption></figure>
+            <figure><img src={cleaningPhoto} alt="Professional cleaning a kitchen countertop" width={550} height={550} /><figcaption>A fresh start.</figcaption></figure>
+            <figure><img src={livingRoom} alt="Sunlit living room with a cream sofa and green plants" width={550} height={550} /><figcaption>More room to relax.</figcaption></figure>
+          </div>
+          <p className="new-home-collage-caption"><House size={15} /> Your home. Your people. Your peace of mind.</p>
         </aside> : <aside className="home-spotlight" aria-label={t('dashboardSpotlight')}>
           <House className="home-spotlight-house" strokeWidth={0.65} aria-hidden="true" />
           <span className="home-eyebrow relative">HOMESERV</span>
@@ -148,14 +164,18 @@ export const HomeView: React.FC<{
             </div>
           </section>
 
-          {browserDashboard && <section className="new-home-collections" aria-label="Explore services">
+          {browserDashboard && <section className="new-home-collections-section" aria-labelledby="collections-heading">
+            <div className="new-home-section-intro"><div><p className="home-eyebrow">A LITTLE CARE GOES A LONG WAY</p><h2 id="collections-heading">For your home. And for you.</h2></div><p>Everyday essentials, thoughtfully taken care of.</p></div>
+            <div className="new-home-collections">
             {[
-              { id: 'home-cleaning', title: 'A fresh start for your space.', label: 'HOME, SWEET HOME', body: 'From everyday dust to a deep clean. Find a helping hand for a home that feels its best.', action: 'Explore home cleaning', className: 'cleaning', icon: House },
-              { id: 'spa', title: 'A little time, just for you.', label: 'FEEL-GOOD MOMENTS', body: 'Beauty, grooming and occasion-ready care. Discover the services that make your day.', action: 'Explore beauty & care', className: 'beauty', icon: Sparkles },
-            ].filter((item) => activeCategories.some((category) => category.id === item.id)).map((item) => <button key={item.id} onClick={() => onOpenCategory(item.id)} className={`new-home-collection ${item.className}`}>
-              <div className="new-collection-copy"><span className="home-eyebrow">{item.label}</span><h2>{item.title}</h2><p>{item.body}</p><span className="new-collection-action">{item.action}<ArrowRight size={16} /></span></div>
-              <span className="new-collection-art" aria-hidden="true"><item.icon className="new-collection-outline" strokeWidth={0.7} /><CategoryIcon categoryId={item.id} title={item.title} iconName="House" colorClass="from-blue-400 to-blue-600" className="w-20 h-20" /></span>
+              { id: 'home-cleaning', title: 'Make room for a fresh start', body: 'A cleaner home. A lighter day.', action: 'Explore cleaning', photo: cleaningPhoto },
+              { id: 'spa', title: 'Your well-deserved me time', body: 'Beauty and personal care, your way.', action: 'Explore beauty & care', photo: beautyPhoto },
+              { id: 'ac-repair', title: 'Keep everyday life running', body: 'Find help for the appliances you rely on.', action: 'Explore appliance repair', photo: repairPhoto },
+            ].flatMap((item) => activeCategories.filter((c) => getRootCategoryKey(c.id, c.title) === item.id).map((category) => ({ ...item, categoryId: category.id }))).map((item) => <button key={item.id} onClick={() => onOpenCategory(item.categoryId)} className="new-home-collection">
+              <div className="new-collection-photo"><img src={item.photo} alt="" loading="lazy" width={550} height={550} /></div>
+              <div className="new-collection-copy"><h3>{item.title}</h3><p>{item.body}</p><span className="new-collection-action">{item.action}<ArrowRight size={16} /></span></div>
             </button>)}
+            </div>
           </section>}
 
           <section className="home-how" aria-labelledby="how-heading">
