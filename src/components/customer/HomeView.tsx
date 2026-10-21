@@ -34,8 +34,14 @@ export const HomeView: React.FC<{
   const popularCities = usePopularCities();
   const browserDashboard = !Capacitor.isNativePlatform();
   const activeCategories = getRootCategories(categories).filter((c) => c.isActive);
-  const quickCategories = ['spa', 'barber', 'ac-repair', 'home-cleaning', 'electrician', 'plumber']
-    .flatMap((key) => activeCategories.filter((c) => getRootCategoryKey(c.id, c.title) === key));
+  const quickOrder = ['insta-help', 'spa', 'barber', 'home-cleaning', 'painter', 'ac-repair', 'electrician', 'plumber', 'carpenter', 'pest-control', 'interior', 'driver', 'photography', 'events'];
+  const quickCategories = [...activeCategories].sort((a, b) => {
+    const index = (id: string, title: string) => {
+      const position = quickOrder.indexOf(getRootCategoryKey(id, title));
+      return position < 0 ? quickOrder.length : position;
+    };
+    return index(a.id, a.title) - index(b.id, b.title);
+  });
   const categoryTitle = (id: string) => categories.find((c) => c.id === id)?.title || '';
   const inCity = useMemo(
     () => captains.filter((cap) => cap.kycStatus === 'verified' && cap.cityId === selectedCity.id),
@@ -63,7 +69,7 @@ export const HomeView: React.FC<{
         <div className="min-w-0 relative z-10">
           <p className={`home-eyebrow home-greeting ${browserDashboard ? 'sr-only' : ''}`}>{currentCustomer ? `${t('greeting')}, ${firstName(currentCustomer.name)}` : t('dashboardWelcome')}</p>
           {browserDashboard && <span className="new-home-kicker">LOCAL EXPERTS. EVERYDAY EASE.</span>}
-          <h1 id="home-heading" className="home-headline">{browserDashboard ? 'Home services,' : t('dashboardHeroStart')}<br /><span>{browserDashboard ? 'made personal.' : t('dashboardHeroEnd')}</span></h1>
+          <h1 id="home-heading" className="home-headline">{browserDashboard ? 'Home services at your' : t('dashboardHeroStart')}<br /><span>{browserDashboard ? 'doorstep' : t('dashboardHeroEnd')}</span></h1>
           <p className="mt-4 text-[15px] sm:text-lg text-ink-2 leading-relaxed max-w-lg">{browserDashboard ? 'Find the right people for your home. Connect with local professionals, on your terms.' : t('dashboardIntro')}</p>
           <button onClick={onOpenCity} className="mt-4 hidden sm:inline-flex items-center gap-1.5 text-sm font-semibold text-info-ink rounded-lg py-1">
             <MapPin className="w-4 h-4" /><span>{selectedCity.name}</span><ChevronRight className="w-3.5 h-3.5" />
@@ -80,13 +86,13 @@ export const HomeView: React.FC<{
               <button onClick={() => setSearchQuery('')} className="icon-btn !w-8 !h-8" aria-label="Clear search"><X className="w-4 h-4" /></button>
             ) : <span className="hidden sm:flex w-9 h-9 items-center justify-center rounded-xl bg-info-soft text-info-ink" aria-hidden="true"><ArrowRight className="w-4 h-4" /></span>}
           </div>
-          {browserDashboard && !q && <div className="new-home-picker">
-            <h2>What are you looking for?</h2>
-            <div className="new-home-quick-grid">{quickCategories.map((cat) => <button key={cat.id} onClick={() => onOpenCategory(cat.id)} aria-label={`Find ${cat.title}`}>
+          {browserDashboard && !q && <div className="new-home-picker" aria-labelledby="services-heading">
+            <h2 id="services-heading" className="sr-only">What can we help you find?</h2>
+            <div className="new-home-quick-grid">{quickCategories.map((cat) => <button key={cat.id} onClick={() => onOpenCategory(cat.id)} className="home-service-tile" aria-label={cat.title}>
               <span><CategoryIcon categoryId={cat.id} title={cat.title} iconName={cat.iconName} colorClass={cat.color} className="w-12 h-12" /></span>
               <strong>{cat.title}</strong>
             </button>)}</div>
-            <button className="new-home-picker-all" onClick={() => document.getElementById('services-heading')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })}>Explore all {activeCategories.length} services <ArrowRight size={14} /></button>
+            <button className="new-home-picker-all" onClick={() => onOpenCategory('all')}>View all professionals <ArrowRight size={14} /></button>
           </div>}
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-ink-2">
             <span className="flex items-center gap-1.5"><BadgeCheck className="w-4 h-4 text-info-ink" />{t('dashboardVerified')}</span>
@@ -145,7 +151,7 @@ export const HomeView: React.FC<{
         </section>
       ) : (
         <>
-          <section className="home-services" aria-labelledby="services-heading">
+          {!browserDashboard && <section className="home-services" aria-labelledby="services-heading">
             <div className="flex items-end justify-between gap-3 mb-6">
               <div><p className="home-eyebrow mb-1.5">{t('dashboardServicesEyebrow')}</p><h2 id="services-heading" className="text-xl sm:text-2xl font-bold text-ink">{t('dashboardServicesTitle')}</h2></div>
               <button onClick={() => onOpenCategory('all')} className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-info-ink shrink-0 rounded-lg py-2">
@@ -162,7 +168,7 @@ export const HomeView: React.FC<{
                 </button>
               ))}
             </div>
-          </section>
+          </section>}
 
           {browserDashboard && <section className="new-home-collections-section" aria-labelledby="collections-heading">
             <div className="new-home-section-intro"><div><p className="home-eyebrow">A LITTLE CARE GOES A LONG WAY</p><h2 id="collections-heading">For your home. And for you.</h2></div><p>Everyday essentials, thoughtfully taken care of.</p></div>
