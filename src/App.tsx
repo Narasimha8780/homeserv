@@ -18,7 +18,7 @@ function AppShell() {
 
   useEffect(() => {
     if (Capacitor.isNativePlatform()) return;
-    document.documentElement.dataset.browserUi = 'monochrome';
+    document.documentElement.dataset.browserUi = 'spatial';
     return () => { delete document.documentElement.dataset.browserUi; };
   }, []);
 
@@ -63,7 +63,7 @@ function AppShell() {
   if (allCities.length === 0) return <EmptyScreen onRetry={resetToDefault} />;
 
   return (
-    <div className={`min-h-dvh flex flex-col ${role === 'customer' ? 'customer-shell' : 'captain-shell'} ${!Capacitor.isNativePlatform() ? 'browser-monochrome' : ''}`}>
+    <div className={`min-h-dvh flex flex-col ${role === 'customer' ? 'customer-shell' : 'captain-shell'} ${!Capacitor.isNativePlatform() ? 'spatial-browser' : ''}`}>
       <AppHeader onOpenCity={() => setCityOpen(true)} onOpenAccount={() => setAccountOpen(true)} />
 
       <div className="flex-1">

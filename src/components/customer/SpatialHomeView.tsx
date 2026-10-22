@@ -1,0 +1,102 @@
+import { lazy, Suspense, useMemo } from 'react';
+import { useApp } from '../../context/AppContext';
+import { usePopularCities } from '../../hooks/usePopularCities';
+import type { Captain } from '../../types';
+import { getRootCategories, getRootCategoryKey } from '../../utils/categoryHierarchy';
+import { getServiceSubcategories } from '../../data/serviceSubcategories';
+import { getServiceTagline } from '../../utils/serviceTaglines';
+import { matchesQuery } from '../../utils/search';
+import { firstName } from '../../utils/format';
+import { CaptainGrid } from './CaptainCard';
+import { CategoryIcon } from '../common/CategoryIcon';
+import { EmptyState } from '../ui/EmptyState';
+import { Search, X, ArrowUpRight, ArrowRight, ShieldCheck, Phone, HeartHandshake, MapPin, Home, Briefcase, Sparkles, Wrench, Check } from 'lucide-react';
+
+const InteractiveHome = lazy(() => import('./InteractiveHome').then((module) => ({ default: module.InteractiveHome })));
+
+export function SpatialHomeView({ onOpenCategory, onOpenProfile, onOpenCity }: {
+  onOpenCategory: (id: string) => void;
+  onOpenProfile: (captain: Captain) => void;
+  onOpenCity: () => void;
+}) {
+  const { categories, captains, searchQuery, setSearchQuery, selectedCity, setSelectedCity, currentCustomer, setRole, t } = useApp();
+  const popularCities = usePopularCities();
+  const services = getRootCategories(categories).filter((c) => c.isActive);
+  const local = useMemo(() => captains.filter((c) => c.cityId === selectedCity.id && c.kycStatus === 'verified'), [captains, selectedCity.id]);
+  const q = searchQuery.trim().toLowerCase();
+  const categoryTitle = (id: string) => categories.find((c) => c.id === id)?.title || '';
+  const matches = q ? services.filter((c) => c.title.toLowerCase().includes(q) || getServiceSubcategories(c.id, c.title).some((s) => s.title.toLowerCase().includes(q))) : services;
+  const people = local.filter((c) => !q || matchesQuery(c, q, categoryTitle)).sort((a, b) => b.rating - a.rating);
+  const openCanonical = (key: string) => {
+    const category = services.find((c) => getRootCategoryKey(c.id, c.title) === key);
+    if (category) onOpenCategory(category.id);
+  };
+  const browse = () => document.getElementById('spatial-services')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+
+  return <div className="spatial-dashboard">
+    <section className="spatial-hero" aria-labelledby="spatial-heading">
+      <div className="spatial-hero-copy">
+        <div className="spatial-welcome"><span />{currentCustomer ? `A GOOD DAY STARTS AT HOME, ${firstName(currentCustomer.name).toUpperCase()}` : 'A GOOD DAY STARTS AT HOME'}</div>
+        <h1 id="spatial-heading">Life happens.<br />Make room for<br /><span>the good things.</span></h1>
+        <p>A home that works. A little time for yourself.<br className="hidden sm:block" /> Find trusted local people to take care of the rest.</p>
+        <div className="spatial-search" role="search"><Search size={19} strokeWidth={1.7} /><input type="search" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="What can we help you with?" aria-label={t('dashboardSearch')} enterKeyHint="search" />
+          {q ? <button aria-label="Clear search" onClick={() => setSearchQuery('')}><X size={17} /></button> : <button onClick={browse} aria-label="Browse home services"><ArrowRight size={18} /></button>}
+        </div>
+        <button className="spatial-location" onClick={onOpenCity}><MapPin size={14} /><span>{selectedCity.name}</span><span className="spatial-location-divider" />{local.length ? `${local.length} verified professionals nearby` : 'Discover services in your city'}<ArrowUpRight size={13} /></button>
+        <div className="spatial-hero-proof"><ShieldCheck size={16} /><span>ID-verified professionals</span><span className="spatial-proof-dot" /><span>No platform fees</span></div>
+      </div>
+      <div className="spatial-model-wrap">
+        <Suspense fallback={<div className="interactive-home model-suspense"><Home size={60} strokeWidth={1} /><span>Preparing your home…</span></div>}>
+          <InteractiveHome onExplore={openCanonical} />
+        </Suspense>
+      </div>
+    </section>
+
+    <section className="spatial-trust" aria-label="The HomeServ difference">
+      <p><span>Built around</span><strong>your everyday.</strong></p>
+      {[[ShieldCheck, 'People you can trust', 'ID-verified local professionals'], [Phone, 'A real conversation', 'Call or WhatsApp directly'], [HeartHandshake, 'Fair, from the start', 'No commission. No platform fees.']].map(([Icon, title, body]) => {
+        const Symbol = Icon as typeof ShieldCheck;
+        return <div key={String(title)}><Symbol size={23} strokeWidth={1.4} /><span><strong>{String(title)}</strong><small>{String(body)}</small></span></div>;
+      })}
+    </section>
+
+    <section className="spatial-services" id="spatial-services" aria-labelledby="spatial-service-heading">
+      <div className="spatial-section-heading"><div><span className="spatial-kicker">GOOD HELP, CLOSE TO HOME</span><h2 id="spatial-service-heading">{q ? `Services for “${searchQuery.trim()}”` : 'What needs a little care?'}</h2></div><button className="spatial-text-link" onClick={() => onOpenCategory('all')}>All professionals <ArrowUpRight size={16} /></button></div>
+      <div className="spatial-service-grid">{matches.map((category) => <button key={category.id} onClick={() => onOpenCategory(category.id)} className="spatial-service-card home-service-tile" aria-label={category.title}>
+        <CategoryIcon categoryId={category.id} title={category.title} iconName={category.iconName} colorClass={category.color} className="w-14 h-14" iconClassName="w-6 h-6" />
+        <strong>{category.title}</strong><p>{getServiceTagline(category.id, category.title, category.tagline)}</p><ArrowUpRight size={14} className="spatial-card-arrow" />
+      </button>)}</div>
+      {!matches.length && <p className="spatial-no-services">No matching services. Try a different search.</p>}
+    </section>
+
+    {q ? <section className="spatial-people"><div className="spatial-section-heading"><div><span className="spatial-kicker">LOCAL PROFESSIONALS</span><h2>People matching your search</h2></div><span className="spatial-count">{people.length} found</span></div>
+      {people.length ? <CaptainGrid captains={people} categories={categories} onOpenProfile={onOpenProfile} /> : <EmptyState icon={<Search size={26} />} title={t('noMatch')} body={t('noMatchBody')} />}
+    </section> : <>
+      <section className="spatial-stories" aria-label="Find your kind of care">
+        {[
+          { id: 'home-cleaning', title: 'A fresh space.\nA fresh perspective.', label: 'FOR YOUR HOME', copy: 'From a quick refresh to a deep clean. A little help makes a world of difference.', icon: Home, action: 'Find home care', className: 'home' },
+          { id: 'spa', title: 'A little pause.\nAll for you.', label: 'FOR YOURSELF', copy: 'Beauty, personal care and those special occasions. Make a little time for feeling good.', icon: Sparkles, action: 'Explore personal care', className: 'care' },
+          { id: 'ac-repair', title: 'The everyday,\nrunning smoothly.', label: 'FOR PEACE OF MIND', copy: 'Find the right hands for the appliances and little fixes your home depends on.', icon: Wrench, action: 'Explore repairs', className: 'repair' },
+        ].filter((item) => services.some((category) => getRootCategoryKey(category.id, category.title) === item.id)).map((item) => <button key={item.id} className={`spatial-story ${item.className}`} onClick={() => openCanonical(item.id)}>
+          <span className="spatial-story-icon"><item.icon size={62} strokeWidth={0.8} /></span><span className="spatial-kicker">{item.label}</span><h2>{item.title}</h2><p>{item.copy}</p><span className="spatial-text-link">{item.action}<ArrowRight size={15} /></span>
+        </button>)}
+      </section>
+
+      <section className="spatial-people">
+        <div className="spatial-section-heading"><div><span className="spatial-kicker">YOUR NEIGHBOURHOOD KNOWS BEST</span><h2>Good people in {selectedCity.name}.</h2></div><span className="spatial-count">{local.length} verified professionals</span></div>
+        {people.length ? <CaptainGrid captains={people.slice(0, 6)} categories={categories} onOpenProfile={onOpenProfile} /> : <div className="spatial-empty-city"><MapPin size={28} strokeWidth={1.4} /><h3>Good help is on its way to {selectedCity.name}.</h3><p>There are no verified professionals listed here yet. Explore another city or invite a professional to join.</p><div>{popularCities.filter(({ city }) => city.id !== selectedCity.id).slice(0, 4).map(({ city }) => <button key={city.id} className="chip" onClick={() => setSelectedCity(city)}>{city.name}<ArrowUpRight size={12} /></button>)}<button className="chip" onClick={onOpenCity}>Choose a city<MapPin size={12} /></button></div></div>}
+      </section>
+
+      <section className="spatial-how"><div><span className="spatial-kicker">LESS EFFORT. MORE LIVING.</span><h2>Three steps.<br />One less thing to do.</h2><p>We make the introduction.<br />You take it from there.</p></div><ol>
+        {[
+          ['Find your service', 'Choose what you need and explore professionals in your city.'],
+          ['Meet your local expert', 'Compare experience, service specialties and customer reviews.'],
+          ['Make a direct connection', 'Call or WhatsApp to discuss the work and agree on a price.'],
+        ].map(([title, body], index) => <li key={title}><span>0{index + 1}</span><div><h3>{title}</h3><p>{body}</p></div><Check size={17} /></li>)}
+      </ol></section>
+
+      <section className="spatial-pro"><span className="spatial-pro-symbol"><Briefcase size={28} strokeWidth={1.3} /></span><div><span className="spatial-kicker">GREAT AT WHAT YOU DO?</span><h2>Your next customer could be a neighbour.</h2><p>List your service for free. Connect directly. Keep what you earn.</p></div><button onClick={() => setRole('captain')}>Join as a professional<ArrowUpRight size={17} /></button></section>
+      <p className="spatial-signoff">Your home. Our people. <span>A better everyday.</span></p>
+    </>}
+  </div>;
+}

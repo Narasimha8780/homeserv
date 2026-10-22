@@ -1,3 +1,4 @@
+import { SpatialHomeView } from './SpatialHomeView';
 import { Capacitor } from '@capacitor/core';
 import livingRoom from '../../assets/brand/dashboard-living-room.webp';
 import beautyPhoto from '../../assets/brand/dashboard-beauty.webp';
@@ -62,6 +63,8 @@ export const HomeView: React.FC<{
       ))}
     </div>
   );
+
+  if (browserDashboard) return <SpatialHomeView onOpenCategory={onOpenCategory} onOpenProfile={onOpenProfile} onOpenCity={onOpenCity} />;
 
   return (
     <div className={`home-dashboard max-w-6xl mx-auto px-4 sm:px-6 animate-page-enter ${browserDashboard ? 'browser-dashboard' : ''}`}>
