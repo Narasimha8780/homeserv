@@ -71,7 +71,7 @@ function AppShell() {
         {role === 'captain' && <CaptainApp />}
       </div>
 
-      <SiteFooter />
+      <SiteFooter onOpenCity={() => setCityOpen(true)} />
 
       <CitySheet open={isCityOpen} onClose={() => setCityOpen(false)} />
       <AccountSheet open={isAccountOpen} onClose={() => setAccountOpen(false)} />

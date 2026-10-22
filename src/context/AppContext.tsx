@@ -65,6 +65,8 @@ interface AppContextType {
   setSelectedSubcategoryId: (id: string | null) => void;
   selectedCategoryId: string | null;
   setSelectedCategoryId: (id: string | null) => void;
+  // Opens a category page with one of its services already selected (one history entry).
+  openService: (categoryId: string, subcategoryId: string) => void;
   captainTab: 'dashboard' | 'reviews' | 'kyc';
   setCaptainTab: (tab: 'dashboard' | 'reviews' | 'kyc') => void;
   adminTab: 'overview' | 'kyc' | 'categories' | 'cities';
@@ -184,6 +186,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setCategoryState(id);
     setSubcategoryState(null);
     writeServiceRoute(id, null);
+  };
+  const openService = (categoryId: string, subcategoryId: string) => {
+    setCategoryState(categoryId);
+    setSubcategoryState(subcategoryId);
+    writeServiceRoute(categoryId, subcategoryId);
   };
   const setSelectedSubcategoryId = (id: string | null) => {
     setSubcategoryState(id);
@@ -481,6 +488,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setCustomerTab,
         selectedSubcategoryId,
         setSelectedSubcategoryId,
+        openService,
         selectedCategoryId,
         setSelectedCategoryId,
         captainTab,
