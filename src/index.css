@@ -803,9 +803,9 @@
 }
 
 /* =====================================================================
-   Browser "3D" experience: rich indigo / violet / coral palette, glossy
-   per-service icons (colours from src/utils/serviceTones.ts via --tone-a /
-   --tone-b) and a real-time 3D house on a glowing stage.
+   Browser "3D" experience: rich indigo / violet / coral palette, per-service
+   accent colours (src/utils/serviceTones.ts via --tone-a / --tone-b) and a
+   real-time 3D house on a glowing stage.
    ===================================================================== */
 /* Sheets and dialogs are portalled to <body>, outside the app shell, so they
    pick up the same tokens through the root data attribute. */
@@ -875,28 +875,10 @@
 .spatial-browser .auth-layout aside li:nth-child(2) > span:first-child { background: radial-gradient(110% 80% at 28% 12%, rgba(255, 255, 255, .5), transparent 46%), linear-gradient(150deg, #5eead4, #0f766e); box-shadow: inset 0 2px 1px rgba(255, 255, 255, .5), 0 10px 18px -10px #0f766e; }
 .spatial-browser .auth-layout aside li:nth-child(3) > span:first-child { background: radial-gradient(110% 80% at 28% 12%, rgba(255, 255, 255, .5), transparent 46%), linear-gradient(150deg, #fdba74, #e11d48); box-shadow: inset 0 2px 1px rgba(255, 255, 255, .5), 0 10px 18px -10px #e11d48; }
 
-/* Glossy 3D service icon. */
-.professional-service-icon {
-  --tone-a: #a5b4fc; --tone-b: #4f46e5;
-  position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
-  border-radius: 30%; color: #fff; isolation: isolate;
-  background:
-    radial-gradient(110% 80% at 28% 12%, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 46%),
-    linear-gradient(150deg, var(--tone-a), var(--tone-b));
-  box-shadow:
-    inset 0 2px 1px rgba(255, 255, 255, .55),
-    inset 0 -5px 10px rgba(0, 0, 0, .2),
-    0 12px 20px -10px color-mix(in srgb, var(--tone-b) 80%, transparent),
-    0 2px 4px rgba(22, 24, 58, .14);
-  transition: transform .25s ease;
-}
-.professional-service-icon::after { content: ""; position: absolute; inset: 6% 16% auto; height: 30%; border-radius: 999px; background: linear-gradient(rgba(255, 255, 255, .3), rgba(255, 255, 255, 0)); z-index: -1; }
-.professional-service-icon svg { width: 48%; height: 48%; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .28)); }
-.subcategory-art.professional-service-icon svg { width: 40%; height: 40%; }
-.spatial-browser .subcategory-featured .subcategory-art { width: 76px; height: 76px; }
-@media (min-width: 640px) { .spatial-browser .subcategory-featured .subcategory-art { width: 96px; height: 96px; } }
-@media (min-width: 1024px) { .spatial-browser .subcategory-featured .subcategory-art { width: 108px; height: 108px; } }
-.spatial-browser .subcategory-tile button:hover .professional-service-icon { transform: perspective(300px) rotateX(10deg) rotateY(-12deg) scale(1.04); }
+/* Service artwork: the same illustrated PNG icons as main / Android, lifted
+   with a soft shadow tinted by the card's service colour and a 3D tilt on hover. */
+.spatial-service-card > :first-child, .spatial-browser .subcategory-art { box-shadow: 0 14px 24px -16px color-mix(in srgb, var(--tone-b, #4f46e5) 80%, transparent), 0 2px 5px rgba(22, 24, 58, .12); transition: transform .25s ease; }
+.spatial-browser .subcategory-tile button:hover .subcategory-art { transform: perspective(300px) rotateX(10deg) rotateY(-12deg) scale(1.04); }
 
 /* Page frame and aurora backdrop. */
 .spatial-dashboard { position: relative; max-width: 1240px; margin: 0 auto; padding: 0 28px; color: var(--ink); }
@@ -989,7 +971,7 @@
 .spatial-service-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 14px; }
 .spatial-service-card.home-service-tile { position: relative; min-width: 0; align-items: flex-start; text-align: left; padding: 20px 16px 18px; border-radius: 22px; background: var(--surface-solid); border: 1px solid var(--line); box-shadow: var(--card-shadow); transition: transform .25s ease, box-shadow .25s ease, border-color .25s, background .25s; }
 .spatial-service-card.home-service-tile:hover { transform: translateY(-6px); border-color: color-mix(in srgb, var(--tone-b) 45%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--tone-a) 14%, var(--surface-solid)), var(--surface-solid) 70%); box-shadow: 0 26px 40px -24px color-mix(in srgb, var(--tone-b) 70%, transparent); }
-.spatial-service-card:hover .professional-service-icon { transform: perspective(300px) rotateX(10deg) rotateY(-12deg) translateY(-2px) scale(1.04); }
+.spatial-service-card:hover > :first-child { transform: perspective(300px) rotateX(10deg) rotateY(-12deg) translateY(-2px) scale(1.04); }
 .spatial-service-card > strong { display: flex; align-items: center; min-height: 2.7em; margin-top: 16px; font-size: 14px; font-weight: 700; line-height: 1.35; color: var(--ink); }
 .spatial-service-card p { min-height: 3em; margin-top: 4px; font-size: 12.5px; line-height: 1.5; color: var(--ink-3); }
 .spatial-card-arrow { position: absolute; top: 16px; right: 14px; color: var(--tone-b); opacity: .35; transition: opacity .2s, transform .2s; }
@@ -1088,7 +1070,7 @@
   .spatial-service-card.home-service-tile { align-items: center; text-align: center; padding: 16px 8px 12px; border-radius: 18px; }
   .spatial-service-card > strong { justify-content: center; margin-top: 10px; font-size: 12px; }
   .spatial-service-card p, .spatial-card-arrow { display: none; }
-  .spatial-service-card .professional-service-icon { width: 50px; height: 50px; }
+  .spatial-service-card > :first-child { width: 52px; height: 52px; }
   .spatial-stories { gap: 12px; margin-top: 44px; }
   .spatial-story { padding: 26px 22px 22px; }
   .spatial-story h2 { font-size: 24px; }
@@ -1100,7 +1082,7 @@
   .spatial-signoff { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .spatial-service-card.home-service-tile, .spatial-story, .spatial-story-icon, .professional-service-icon, .spatial-search button, .spatial-pro > button, .model-hotspot > em { transition: none; }
+  .spatial-service-card.home-service-tile, .spatial-story, .spatial-story-icon, .spatial-service-card > :first-child, .spatial-browser .subcategory-art, .spatial-search button, .spatial-pro > button, .model-hotspot > em { transition: none; }
   .model-hotspot::before { animation: none; opacity: 0; }
-  .spatial-service-card.home-service-tile:hover, .spatial-story:hover, .spatial-service-card:hover .professional-service-icon, .spatial-browser .subcategory-tile button:hover .professional-service-icon { transform: none; }
+  .spatial-service-card.home-service-tile:hover, .spatial-story:hover, .spatial-service-card:hover > :first-child, .spatial-browser .subcategory-tile button:hover .subcategory-art { transform: none; }
 }

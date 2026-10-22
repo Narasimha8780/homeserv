@@ -73,7 +73,7 @@ export function SpatialHomeView({ onOpenCategory, onOpenProfile, onOpenCity }: {
     <section className="spatial-services" id="spatial-services" aria-labelledby="spatial-service-heading">
       <div className="spatial-section-heading"><div><span className="spatial-kicker">Good help, close to home</span><h2 id="spatial-service-heading">{q ? `Services for “${searchQuery.trim()}”` : <>What needs a little <span>care</span>?</>}</h2></div><button className="spatial-text-link" onClick={() => onOpenCategory('all')}>All professionals <ArrowUpRight size={16} /></button></div>
       <div className="spatial-service-grid">{matches.map((category) => <button key={category.id} onClick={() => onOpenCategory(category.id)} className="spatial-service-card home-service-tile" style={serviceToneStyle(category.id, category.title)} aria-label={category.title}>
-        <CategoryIcon categoryId={category.id} title={category.title} iconName={category.iconName} colorClass={category.color} className="w-14 h-14" iconClassName="w-6 h-6" />
+        <CategoryIcon categoryId={category.id} title={category.title} iconName={category.iconName} colorClass={category.color} className="w-16 h-16" iconClassName="w-7 h-7" />
         <strong>{category.title}</strong><p>{getServiceTagline(category.id, category.title, category.tagline)}</p><ArrowUpRight size={15} className="spatial-card-arrow" />
       </button>)}</div>
       {!matches.length && <p className="spatial-no-services">No matching services. Try a different search.</p>}
