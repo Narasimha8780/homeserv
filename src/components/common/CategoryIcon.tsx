@@ -1,8 +1,10 @@
 import { Capacitor } from '@capacitor/core';
 import { getServiceSymbol } from '../../utils/serviceSymbols';
+import { serviceToneStyle } from '../../utils/serviceTones';
 import React, { useState } from 'react';
 import { Fan, Zap, Wrench, Car, Hammer, Paintbrush, Tv, ShieldAlert, Sofa, Truck, Briefcase, Headset, Sparkles, Hand, Flower2, BrushCleaning, Camera, PartyPopper, Scissors } from 'lucide-react';
 import { getCategoryIconUrl } from '../../utils/categoryIcons';
+import { getRootCategoryKey } from '../../utils/categoryHierarchy';
 
 const FALLBACK_ICONS: Record<string, React.ElementType> = {
   Fan, Zap, Wrench, Car, Hammer, Paintbrush, Tv, ShieldAlert, Sofa, Truck, Briefcase, Headset, Sparkles, Hand, Flower2, BrushCleaning, Camera, PartyPopper, Scissors,
@@ -24,8 +26,8 @@ export const CategoryIcon: React.FC<{
   const Fallback = FALLBACK_ICONS[iconName] || Briefcase;
 
   if (!Capacitor.isNativePlatform()) {
-    const Symbol = FALLBACK_ICONS[iconName] || getServiceSymbol(categoryId);
-    return <span className={`professional-service-icon ${className}`} aria-hidden="true"> {React.createElement(Symbol, { className: iconClassName, strokeWidth: 1.45 })}</span>;
+    const Symbol = getServiceSymbol(categoryId, getServiceSymbol(getRootCategoryKey(categoryId, title), Fallback));
+    return <span className={`professional-service-icon ${className}`} style={serviceToneStyle(categoryId, title)} aria-hidden="true">{React.createElement(Symbol, { className: iconClassName, strokeWidth: 1.8 })}</span>;
   }
 
   if (failed || !url) {

@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { getServiceSymbol } from '../../utils/serviceSymbols';
+import { serviceToneStyle } from '../../utils/serviceTones';
 import React, { useState } from 'react';
 import { Wrench } from 'lucide-react';
 import { getServiceSubcategories, type ServiceSubcategory } from '../../data/serviceSubcategories';
@@ -11,7 +12,7 @@ const ServiceArtwork: React.FC<{ id: string }> = ({ id }) => {
   const url = getSubcategoryIconUrl(id);
   if (!Capacitor.isNativePlatform()) {
     const Symbol = getServiceSymbol(id);
-    return <span className="subcategory-art professional-service-icon" aria-hidden="true">{React.createElement(Symbol, { strokeWidth: 1.35 })}</span>;
+    return <span className="subcategory-art professional-service-icon" style={serviceToneStyle(id)} aria-hidden="true">{React.createElement(Symbol, { strokeWidth: 1.7 })}</span>;
   }
   return url && !failed ? (
     <img src={url} alt="" loading="lazy" width={192} height={192} onError={() => setFailed(true)} className="subcategory-art" />
