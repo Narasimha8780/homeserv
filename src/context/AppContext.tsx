@@ -1,4 +1,5 @@
 import { servicePath, readServicePath } from '../utils/serviceRoutes';
+import { isHistoryLayerState } from '../utils/backStack';
 import React, { createContext, useContext, useState, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import type {
   AppRole,
@@ -163,11 +164,21 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [selectedSubcategoryId, setSubcategoryState] = useState<string | null>(null);
   const routeInitialized = useRef(false);
+  // Path the UI currently shows, so popstate only re-renders when the route really changed
+  // (closing a sheet pops a history entry with the same URL).
+  const shownPath = useRef<string | null>(null);
   const writeServiceRoute = (categoryId: string | null, subcategoryId: string | null) => {
     const path = servicePath(categoryId, subcategoryId, categories);
-    if (window.location.pathname !== path) {
-      window.history.pushState({ homeservCat: categoryId }, '', path);
+    shownPath.current = path;
+    if (window.location.pathname === path) return;
+    const state = window.history.state as { homeservFrom?: string } | null;
+    // Going back up to the page we came from (in-app Back, Home): step back through
+    // history instead of stacking a duplicate entry, so the browser Back stays in step.
+    if (state?.homeservFrom === path && !isHistoryLayerState(state)) {
+      window.history.back();
+      return;
     }
+    window.history.pushState({ homeservCat: categoryId, homeservFrom: window.location.pathname }, '', path);
   };
   const setSelectedCategoryId = (id: string | null) => {
     setCategoryState(id);
@@ -181,6 +192,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   useEffect(() => {
     if (!categories.length) return;
     const restore = () => {
+      if (shownPath.current === window.location.pathname) return;
+      shownPath.current = window.location.pathname;
       const route = readServicePath(window.location.pathname, categories);
       if (route?.categoryId) setRole('customer');
       setCategoryState(route?.categoryId || null);

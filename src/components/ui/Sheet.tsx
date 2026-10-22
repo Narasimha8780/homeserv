@@ -1,14 +1,16 @@
 import React, { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
-import { pushBackHandler } from '../../utils/backStack';
+import { Capacitor } from '@capacitor/core';
+import { pushBackHandler, pushHistoryLayer } from '../../utils/backStack';
 
 // Open sheets, top-most last — only the top one reacts to Escape.
 const openSheets: symbol[] = [];
 
 // One overlay primitive for the whole app: a bottom sheet on phones (thumb-friendly,
 // feels native in the Android app) and a centred dialog / right drawer on larger screens.
-// Handles Escape, the Android Back button, background scroll lock and focus.
+// Handles Escape, the Android Back button, the browser Back button / swipe (via a
+// history entry), background scroll lock and focus.
 export const Sheet: React.FC<{
   open: boolean;
   onClose: () => void;
@@ -31,10 +33,12 @@ export const Sheet: React.FC<{
     panelRef.current?.focus({ preventScroll: true });
     document.body.style.overflow = 'hidden';
 
-    const removeBack = pushBackHandler(() => {
-      closeRef.current();
-      return true;
-    });
+    const removeBack = Capacitor.isNativePlatform()
+      ? pushBackHandler(() => {
+        closeRef.current();
+        return true;
+      })
+      : pushHistoryLayer(() => closeRef.current());
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && openSheets[openSheets.length - 1] === token) closeRef.current();
     };
