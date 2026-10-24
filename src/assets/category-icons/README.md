@@ -1,7 +1,7 @@
 # Service category artwork
 
 Each PNG is a separate service icon. The artwork follows the supplied reference:
-colorful square tiles with centered illustrations and no embedded labels. The
+individual realistic 3D product illustrations on pale studio backgrounds, with no embedded labels. The
 shared `CategoryIcon` component applies rounded corners; category names remain
 accessible text in the UI.
 
@@ -25,8 +25,7 @@ accessible text in the UI.
 | Men’s Salon | `barber.png` |
 
 `src/utils/categoryIcons.ts` bundles assets by filename and matches common title
-variants for admin-created categories. Existing All, Barber, AC Repair, and
-Appliance Repair artwork is retained. Unknown categories use the existing Lucide
+variants for admin-created categories. The All Professionals artwork is retained. Legacy nested-service assets reuse their matching new subcategory artwork. Unknown categories use the existing Lucide
 fallback.
 
 Categories are supplied by the database. API startup adds missing default services
@@ -41,3 +40,7 @@ Custom categories can still be added through Admin → Categories.
 
 Run `node tests/category-icons.test.mjs` from the repository root to check asset
 resolution, aliases, and fallback behavior, and `npm run build` to verify bundling.
+
+Each new service icon was generated individually. The application uses separate PNG files, not a sprite sheet.
+
+The browser prefers optimized 384 × 384 WebP artwork; PNG files remain available as fallbacks.

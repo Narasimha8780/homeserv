@@ -615,3 +615,48 @@
 @media (min-width: 1024px) {
   .subcategory-featured .subcategory-art { width: 144px; height: 144px; }
 }
+
+/* Professional individual service artwork, with a consistent studio-style frame. */
+.home-dashboard .home-service-art {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  max-width: 145px;
+  height: 104px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #f6f7fa;
+  box-shadow: none;
+}
+.home-dashboard .home-service-art > .service-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 0;
+}
+.home-dashboard .home-service-tile {
+  border: 1px solid transparent;
+  padding: .7rem .45rem 1rem;
+  border-radius: 18px;
+}
+.home-dashboard .home-service-tile:hover {
+  border-color: var(--line);
+  background: var(--surface-solid);
+  box-shadow: 0 8px 24px -18px #16365b40;
+}
+.subcategory-services .subcategory-art {
+  object-fit: contain;
+  background: #f6f7fa;
+  border: 1px solid #f0f1f5;
+  border-radius: 18%;
+}
+@media (min-width:1024px) {
+  .home-dashboard .home-service-grid { grid-template-columns: repeat(7,minmax(0,1fr)); gap: 1rem .75rem; }
+  .home-dashboard .home-service-title { font-size: 12px; }
+}
+@media (max-width:639px) {
+  .home-dashboard .home-service-art { height: 84px; border-radius: 13px; }
+  .home-dashboard .home-service-title { font-size: 11px; }
+  .home-dashboard .home-service-tagline { font-size: 10px; }
+}
