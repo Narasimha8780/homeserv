@@ -34,7 +34,7 @@ export const CategoryIcon: React.FC<{
       alt=""
       loading="lazy"
       onError={() => setFailed(true)}
-      className={`${className} object-cover rounded-[24%] shrink-0`}
+      className={`${className} service-image object-contain rounded-[18%] shrink-0`}
     />
   );
 };

@@ -2,10 +2,10 @@
 
 55 individual 192 × 192 PNG assets. Filenames match the stable service IDs in
 `src/data/serviceSubcategories.ts`; no contact details, labels, prices or timing
-claims are embedded in the artwork. Subcategory backgrounds follow their root category's
-colour family. Beauty & Personal Care uses lavender for its root and all ten sub-services.
-The UI supplies accessible text labels and
-rounded corners. Original main category and launcher icons are retained.
+claims are embedded in the artwork. Each image is generated as an individual
+professional, realistic 3D service illustration on a pale studio background.
+The UI supplies accessible text labels and rounded corners. Service IDs, names,
+category groupings, brand and launcher artwork remain unchanged.
 
 | Parent category | Service examples |
 | --- | ---: |
@@ -30,3 +30,7 @@ subcategories before appearing in a specific-service filter.
 
 Run `node tests/subcategory-icons.test.mjs` to verify all assets, uniqueness,
 dimensions, category counts, aliases and the parent/child grouping.
+
+Each new service icon was generated individually. The application uses separate PNG files, not a sprite sheet.
+
+The browser prefers optimized 384 × 384 WebP artwork; PNG files remain available as fallbacks.

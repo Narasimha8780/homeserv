@@ -1,8 +1,8 @@
-// Category icon artwork lives in src/assets/category-icons/<categoryId>.png.
+// Category artwork lives in src/assets/category-icons/<categoryId>.{webp,png}.
 // Bundling via import.meta.glob means we know exactly which categories have an image,
 // so categories without artwork (e.g. newly created by an admin) get the fallback tile
 // immediately instead of a broken/blank image.
-const icons = import.meta.glob('../assets/category-icons/*.png', {
+const icons = import.meta.glob('../assets/category-icons/*.{png,webp}', {
   eager: true,
   query: '?url',
   import: 'default',
@@ -10,8 +10,8 @@ const icons = import.meta.glob('../assets/category-icons/*.png', {
 
 const iconById: Record<string, string> = {};
 for (const [path, url] of Object.entries(icons)) {
-  const id = path.split('/').pop()!.replace('.png', '');
-  iconById[id] = url;
+  const id = path.split('/').pop()!.replace(/\.(png|webp)$/, '');
+  if (!iconById[id] || path.endsWith('.webp')) iconById[id] = url;
 }
 
 // Match specific services before general beauty/gender keywords. Admin category
