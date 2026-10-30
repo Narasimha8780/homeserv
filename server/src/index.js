@@ -12,6 +12,8 @@ import { authRouter } from './routes/auth.js';
 import { customersRouter } from './routes/customers.js';
 import { locationsRouter } from './routes/locations.js';
 
+import { adminRouter } from './routes/admin.js';
+
 const app = express();
 
 const allowedOrigins = (process.env.CORS_ORIGIN || '')
@@ -31,6 +33,7 @@ app.use(
 app.use(express.json());
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
+app.use('/api/admin', adminRouter);
 app.use('/api/cities', citiesRouter);
 app.use('/api/categories', categoriesRouter);
 app.use('/api/captains', captainsRouter);

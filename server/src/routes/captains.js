@@ -74,7 +74,11 @@ captainsRouter.post('/', async (req, res) => {
 });
 
 captainsRouter.patch('/:id', async (req, res) => {
-  const allowed = ['bio', 'areas', 'startingPrice', 'isAvailable', 'kycStatus', 'rating', 'reviewCount'];
+  // Verification and review totals cannot be edited through a public profile update.
+  if (['kycStatus', 'rating', 'reviewCount'].some((field) => field in req.body)) {
+    return res.status(403).json({ error: 'Verification and review totals cannot be changed here.' });
+  }
+  const allowed = ['bio', 'areas', 'startingPrice', 'isAvailable'];
   const updates = {};
   for (const key of allowed) {
     if (key in req.body) updates[key] = req.body[key];
@@ -112,3 +116,13 @@ captainsRouter.patch('/:id/contact', async (req, res) => {
   if (!captain) return res.status(404).json({ error: 'Captain not found' });
   res.json(captain);
 });
+
+export async function verifyCaptain(req, res) {
+  const { kycStatus } = req.body;
+  if (!['verified', 'rejected'].includes(kycStatus)) {
+    return res.status(400).json({ error: 'Choose verified or rejected.' });
+  }
+  const captain = await Captain.findByIdAndUpdate(req.params.id, { kycStatus }, { new: true, runValidators: true });
+  if (!captain) return res.status(404).json({ error: 'Captain not found' });
+  res.json(captain);
+}

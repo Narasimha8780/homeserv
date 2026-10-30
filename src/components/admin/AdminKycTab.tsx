@@ -1,3 +1,4 @@
+import { useAdminAction } from './useAdminAction';
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { Avatar } from '../ui/Avatar';
@@ -5,6 +6,7 @@ import { EmptyState } from '../ui/EmptyState';
 import { ShieldCheck, XCircle, Clock3, FileText, Star, MapPin } from 'lucide-react';
 
 export const AdminKycTab: React.FC = () => {
+  const { pending: saving, actionError, runAction } = useAdminAction();
   const { captains, categories, allCities, approveCaptainKyc, rejectCaptainKyc } = useApp();
 
   const pending = captains.filter((c) => c.kycStatus === 'pending');
@@ -14,7 +16,8 @@ export const AdminKycTab: React.FC = () => {
   const cityName = (id: string) => allCities.find((c) => c.id === id)?.name || id;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-8">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-8" aria-busy={saving}>
+      {actionError && <p role="alert" className="text-sm text-danger-ink">{actionError}</p>}
       <section>
         <h2 className="text-xl font-bold text-ink mb-4">Verification queue <span className="text-ink-3">({pending.length})</span></h2>
         {pending.length === 0 ? (
@@ -44,10 +47,10 @@ export const AdminKycTab: React.FC = () => {
                   </div>
                 </dl>
                 <div className="grid grid-cols-2 gap-2.5 mt-4">
-                  <button onClick={() => rejectCaptainKyc(c.id)} className="btn btn-danger h-11">
+                  <button disabled={saving} onClick={() => { void runAction(() => rejectCaptainKyc(c.id)); }} className="btn btn-danger h-11">
                     <XCircle className="w-4 h-4" /> Reject
                   </button>
-                  <button onClick={() => approveCaptainKyc(c.id)} className="btn btn-whatsapp h-11">
+                  <button disabled={saving} onClick={() => { void runAction(() => approveCaptainKyc(c.id)); }} className="btn btn-whatsapp h-11">
                     <ShieldCheck className="w-4 h-4" /> Approve
                   </button>
                 </div>

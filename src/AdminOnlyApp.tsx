@@ -1,3 +1,4 @@
+import { AdminAuthGate } from './components/admin/AdminAuthGate';
 import { useEffect } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { AdminApp } from './components/admin/AdminApp';
@@ -19,9 +20,11 @@ function AdminShell() {
 
 function AdminOnlyApp() {
   return (
-    <AppProvider>
-      <AdminShell />
-    </AppProvider>
+    <AdminAuthGate>
+      <AppProvider>
+        <AdminShell />
+      </AppProvider>
+    </AdminAuthGate>
   );
 }
 

@@ -1,6 +1,9 @@
 options:
  logging: CLOUD_LOGGING_ONLY
 
+substitutions:
+  _GOOGLE_ADMIN_CLIENT_ID: "572747548412-6jaar34khkd1tjckr6eqobvcovar22mv.apps.googleusercontent.com"
+
 steps:
   # Pull the cached image from Artifact Registry (with fallback for first build)
   - name: 'gcr.io/cloud-builders/docker'
@@ -16,6 +19,7 @@ steps:
       '--cache-from', 'us-central1-docker.pkg.dev/$PROJECT_ID/narasimha8780/homeserv/admin:latest',
       '--build-arg', 'VITE_API_URL=${_VITE_API_URL}',
       '--build-arg', 'VITE_APP_MODE=admin',
+      '--build-arg', 'VITE_GOOGLE_ADMIN_CLIENT_ID=${_GOOGLE_ADMIN_CLIENT_ID}',
       '-f', 'Dockerfile',
       '.'
     ]
@@ -38,5 +42,7 @@ steps:
   # Deploy to Cloud Run — deliberately NOT --allow-unauthenticated. This service sits
   # behind the Load Balancer with Identity-Aware Proxy in front of it (see DEPLOY.md),
   # so only Google accounts you explicitly grant access to can ever reach it.
+  # In-app Google authentication independently protects the admin API. For a
+  # deployment without IAP, explicitly enable public invocation of the static UI.
   - name: 'gcr.io/cloud-builders/gcloud'
     args: ['run', 'deploy', '${_SERVICE_NAME}', '--image', 'us-central1-docker.pkg.dev/$PROJECT_ID/narasimha8780/homeserv/admin/$BRANCH_NAME:${COMMIT_SHA}', '--region', 'us-central1', '--platform', 'managed']

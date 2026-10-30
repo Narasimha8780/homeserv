@@ -1,3 +1,4 @@
+import { requireAdmin } from '../middleware/adminAuth.js';
 import { Router } from 'express';
 import { Category } from '../models/Category.js';
 
@@ -8,7 +9,7 @@ categoriesRouter.get('/', async (_req, res) => {
   res.json(categories);
 });
 
-categoriesRouter.post('/', async (req, res) => {
+export async function createCategory(req, res) {
   const { title, iconName } = req.body;
   if (!title || !iconName) {
     return res.status(400).json({ error: 'title and iconName are required' });
@@ -27,12 +28,16 @@ categoriesRouter.post('/', async (req, res) => {
     isActive: true,
   });
   res.status(201).json(category);
-});
+}
 
-categoriesRouter.patch('/:id/toggle', async (req, res) => {
+export async function toggleCategory(req, res) {
   const category = await Category.findById(req.params.id);
   if (!category) return res.status(404).json({ error: 'Category not found' });
   category.isActive = !category.isActive;
   await category.save();
   res.json(category);
-});
+}
+
+// Legacy URLs require the same authorization as the dedicated admin API.
+categoriesRouter.post('/', requireAdmin, createCategory);
+categoriesRouter.patch('/:id/toggle', requireAdmin, toggleCategory);

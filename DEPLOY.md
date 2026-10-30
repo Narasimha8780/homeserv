@@ -215,7 +215,9 @@ gcloud run services update homeserv-api \
 
 ## 7. Deploy the Admin console as its own IAP-protected service
 
-The Admin UI is the same codebase, built with a different entry point (`VITE_APP_MODE=admin` — see `src/main.tsx`), pointed at the **same** `homeserv-api` backend and the **same** MongoDB. It deploys as its own Cloud Run service (`homeserv-admin`), reachable only by Google accounts you explicitly allow, via Identity-Aware Proxy (IAP) in front of it on the Load Balancer. No separate backend, no separate database, no custom login code to write.
+For the standard free Google Sign-In setup, OAuth configuration, and deployment without IAP, see [ADMIN_LOGIN.md](ADMIN_LOGIN.md).
+
+The Admin UI is the same codebase, built with a different entry point (`VITE_APP_MODE=admin` — see `src/main.tsx`), pointed at the **same** `homeserv-api` backend and the **same** MongoDB. It deploys as its own Cloud Run service (`homeserv-admin`), reachable only by Google accounts you explicitly allow, via Identity-Aware Proxy (IAP) in front of it on the Load Balancer. No separate backend or database is needed. The application now also requires Google Sign-In and verifies the admin identity on privileged backend operations. Complete [ADMIN_LOGIN.md](ADMIN_LOGIN.md) before deployment, including the matching frontend/backend OAuth client ID. IAP alone does not authenticate calls to the separate public API.
 
 **Build and deploy it** — deliberately with no `--allow-unauthenticated` (`cloudbuild-admin.yaml` already omits it):
 ```bash
@@ -253,7 +255,7 @@ gcloud compute ssl-certificates delete homeserv-cert --global
 
 **DNS in Cloudflare**: add one more record, same as the others — `admin.home-serv.in` → `<LB_IP>`, DNS only (grey cloud) until the cert is `ACTIVE`.
 
-**Enable IAP on just this backend service** (one-time OAuth consent screen setup is needed first if you've never used IAP/OAuth in this project — do this via [console.cloud.google.com/apis/credentials/consent](https://console.cloud.google.com/apis/credentials/consent): choose "External", publish it, and since you'll be the only user, add yourself under "Test users" rather than going through Google's verification review):
+**Enable IAP on just this backend service** (one-time OAuth consent screen setup is needed first if you've never used IAP/OAuth in this project — do this via [console.cloud.google.com/apis/credentials/consent](https://console.cloud.google.com/apis/credentials/consent): choose the audience appropriate to your account; for an External app in Testing, add `admin@home-serv.in` under Test users and follow the console's publishing requirements):
 ```bash
 gcloud compute backend-services update homeserv-admin-backend --global --iap=enabled
 ```
@@ -262,7 +264,7 @@ gcloud compute backend-services update homeserv-admin-backend --global --iap=ena
 ```bash
 gcloud iap web add-iam-policy-binding \
   --resource-type=backend-services --service=homeserv-admin-backend \
-  --member="user:narasimha.proddutoor@gmail.com" --role="roles/iap.httpsResourceAccessor"
+  --member="user:admin@home-serv.in" --role="roles/iap.httpsResourceAccessor"
 ```
 
 **Let IAP actually call your Cloud Run service** — IAP forwards the request using its own service identity, which needs `run.invoker` on the service (replace `PROJECT_NUMBER`, found via `gcloud projects describe chat-bot-488712 --format='value(projectNumber)'`):

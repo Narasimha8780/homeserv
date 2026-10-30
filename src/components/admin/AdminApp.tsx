@@ -5,7 +5,7 @@ import { AdminKycTab } from './AdminKycTab';
 import { AdminCategoriesTab } from './AdminCategoriesTab';
 import { AdminCitiesTab } from './AdminCitiesTab';
 import { HomeBrand } from '../ui/HomeBrand';
-import { LayoutDashboard, ShieldCheck, Grid3x3, MapPin, Sun, Moon } from 'lucide-react';
+import { LayoutDashboard, ShieldCheck, Grid3x3, MapPin, Sun, Moon, LogOut } from 'lucide-react';
 
 export const AdminApp: React.FC = () => {
   const { adminTab, setAdminTab, captains, resolvedTheme, setTheme } = useApp();
@@ -24,9 +24,11 @@ export const AdminApp: React.FC = () => {
         <div className="max-w-6xl mx-auto h-16 px-4 sm:px-6 flex items-center gap-3">
           <HomeBrand />
           <span className="pill bg-info-soft text-info-ink">Admin</span>
+          <span className="ml-auto hidden sm:block text-xs text-ink-3">admin@home-serv.in</span>
+          <button type="button" onClick={() => window.dispatchEvent(new Event('homeserv:admin-signout'))} className="btn btn-secondary h-9 px-3 ml-auto sm:ml-0 text-xs"><LogOut className="w-4 h-4" /> Sign out</button>
           <button
             onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-            className="icon-btn w-9 h-9 ml-auto"
+            className="icon-btn w-9 h-9"
             aria-label="Toggle theme"
           >
             {resolvedTheme === 'dark' ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}

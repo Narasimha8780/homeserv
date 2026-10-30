@@ -1,3 +1,4 @@
+import { requireAdmin } from '../middleware/adminAuth.js';
 import { Router } from 'express';
 import { City } from '../models/City.js';
 import { locateByName, resolveLgdPlace } from '../utils/lgd.js';
@@ -63,10 +64,12 @@ citiesRouter.post('/', async (req, res) => {
 
 // Admin-only: hide/restore a city from customer & captain pickers without deleting it
 // (deactivating rather than deleting keeps any captains already using this city intact).
-citiesRouter.patch('/:id/toggle', async (req, res) => {
+export async function toggleCity(req, res) {
   const city = await City.findById(req.params.id);
   if (!city) return res.status(404).json({ error: 'City not found' });
   city.isActive = !city.isActive;
   await city.save();
   res.json(city);
-});
+}
+
+citiesRouter.patch('/:id/toggle', requireAdmin, toggleCity);

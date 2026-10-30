@@ -107,11 +107,11 @@ interface AppContextType {
   updateCaptainProfile: (id: string, updates: Partial<Captain>) => void;
   toggleAvailability: (id: string) => void;
 
-  approveCaptainKyc: (id: string) => void;
-  rejectCaptainKyc: (id: string) => void;
-  toggleCategoryActive: (id: ServiceCategoryId) => void;
+  approveCaptainKyc: (id: string) => Promise<void>;
+  rejectCaptainKyc: (id: string) => Promise<void>;
+  toggleCategoryActive: (id: ServiceCategoryId) => Promise<void>;
   addCategory: (title: string, iconName: string) => Promise<void>;
-  toggleCityActive: (id: string) => void;
+  toggleCityActive: (id: string) => Promise<void>;
 
   resetToDefault: () => void;
 }
@@ -412,32 +412,29 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     api.patch(`/captains/${id}`, { isAvailable }).catch(() => {});
   };
 
-  const approveCaptainKyc = (id: string) => {
+  const approveCaptainKyc = async (id: string) => {
+    const captain = await api.patch<Captain>(`/admin/captains/${id}/verification`, { kycStatus: 'verified' });
+    setCaptains((prev) => prev.map((c) => c.id === id ? captain : c));
     soundFx.playSuccess();
-    setCaptains((prev) => prev.map((c) => (c.id === id ? { ...c, kycStatus: 'verified' } : c)));
-    api.patch(`/captains/${id}`, { kycStatus: 'verified' }).catch(() => {});
   };
 
-  const rejectCaptainKyc = (id: string) => {
-    soundFx.playTap();
-    setCaptains((prev) => prev.map((c) => (c.id === id ? { ...c, kycStatus: 'rejected' } : c)));
-    api.patch(`/captains/${id}`, { kycStatus: 'rejected' }).catch(() => {});
+  const rejectCaptainKyc = async (id: string) => {
+    const captain = await api.patch<Captain>(`/admin/captains/${id}/verification`, { kycStatus: 'rejected' });
+    setCaptains((prev) => prev.map((c) => c.id === id ? captain : c));
   };
 
-  const toggleCategoryActive = (id: ServiceCategoryId) => {
-    soundFx.playTap();
-    setCategories((prev) => prev.map((c) => (c.id === id ? { ...c, isActive: !c.isActive } : c)));
-    api.patch(`/categories/${id}/toggle`, {}).catch(() => {});
+  const toggleCategoryActive = async (id: ServiceCategoryId) => {
+    const category = await api.patch<ServiceCategory>(`/admin/categories/${id}/toggle`, {});
+    setCategories((prev) => prev.map((c) => c.id === id ? category : c));
   };
 
-  const toggleCityActive = (id: string) => {
-    soundFx.playTap();
-    setAllCities((prev) => prev.map((c) => (c.id === id ? { ...c, isActive: !c.isActive } : c)));
-    api.patch(`/cities/${id}/toggle`, {}).catch(() => {});
+  const toggleCityActive = async (id: string) => {
+    const city = await api.patch<City>(`/admin/cities/${id}/toggle`, {});
+    setAllCities((prev) => prev.map((c) => c.id === id ? city : c));
   };
 
   const addCategory = async (title: string, iconName: string) => {
-    const category = await api.post<ServiceCategory>('/categories', { title, iconName });
+    const category = await api.post<ServiceCategory>('/admin/categories', { title, iconName });
     soundFx.playSuccess();
     setCategories((prev) => [...prev, category]);
   };

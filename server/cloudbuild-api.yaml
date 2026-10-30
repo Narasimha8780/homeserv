@@ -1,6 +1,9 @@
 options:
  logging: CLOUD_LOGGING_ONLY
 
+substitutions:
+  _GOOGLE_ADMIN_CLIENT_ID: "572747548412-6jaar34khkd1tjckr6eqobvcovar22mv.apps.googleusercontent.com"
+
 steps:
   # Pull the cached image from Artifact Registry (with fallback for first build)
   - name: 'gcr.io/cloud-builders/docker'
@@ -35,7 +38,7 @@ steps:
     args: ['push', 'us-central1-docker.pkg.dev/$PROJECT_ID/narasimha8780/homeserv/api:latest']
     id: Pushing latest tag
 
-  # Deploy container image to Cloud Run (env vars / VPC connector already set on the service persist across deploys)
+  # Deploy with the admin OAuth audience. --update-env-vars preserves other runtime settings.
   - name: 'gcr.io/cloud-builders/gcloud'
-    args: ['run', 'deploy', '${_SERVICE_NAME}', '--image', 'us-central1-docker.pkg.dev/$PROJECT_ID/narasimha8780/homeserv/api/$BRANCH_NAME:${COMMIT_SHA}', '--region', 'us-central1', '--platform', 'managed', '--allow-unauthenticated']
+    args: ['run', 'deploy', '${_SERVICE_NAME}', '--image', 'us-central1-docker.pkg.dev/$PROJECT_ID/narasimha8780/homeserv/api/$BRANCH_NAME:${COMMIT_SHA}', '--region', 'us-central1', '--platform', 'managed', '--allow-unauthenticated', '--update-env-vars', 'GOOGLE_ADMIN_CLIENT_ID=${_GOOGLE_ADMIN_CLIENT_ID}']
 

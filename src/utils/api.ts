@@ -14,11 +14,19 @@ export class ApiError extends Error {
 export const isApiError = (err: unknown, status?: number): err is ApiError =>
   err instanceof ApiError && (status === undefined || err.status === status);
 
+// Kept in memory only; a refresh requires Google sign-in again.
+let adminCredential: string | null = null;
+export function setAdminCredential(credential: string | null) { adminCredential = credential; }
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options,
-  });
+  const headers = new Headers(options?.headers);
+  headers.set('Content-Type', 'application/json');
+  if (path.startsWith('/admin/') && adminCredential) headers.set('Authorization', `Bearer ${adminCredential}`);
+  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  if (path.startsWith('/admin/') && (res.status === 401 || res.status === 403)) {
+    setAdminCredential(null);
+    window.dispatchEvent(new Event('homeserv:admin-signout'));
+  }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new ApiError(body.error || `Request failed: ${res.status}`, res.status);
