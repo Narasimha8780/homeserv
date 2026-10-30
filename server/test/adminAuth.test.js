@@ -16,6 +16,7 @@ const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 20
 const verifier = new OAuth2Client();
 const auth = createRequireAdmin({
   clientId: () => audience,
+  report: () => {},
   verify: async (token, aud) => (await verifier.verifySignedJwtWithCertsAsync(token,
     { test: publicKey.export({ type: 'spki', format: 'pem' }) }, aud,
     ['accounts.google.com', 'https://accounts.google.com'])).getPayload(),
@@ -41,9 +42,10 @@ function appForAdmin() {
 test('requires a signed, unexpired Google identity for the configured audience and exact verified email', async (t) => {
   const request = await serve(t, appForAdmin());
   assert.equal((await request('/api/admin/me')).status, 401);
-  for (const credential of ['forged', token({ aud: 'another-client' }), token({ iss: 'https://attacker.example' }), token({ exp: 1 }), token({ sub: '' })]) {
+  for (const credential of ['forged', token({ iss: 'https://attacker.example' }), token({ exp: 1 }), token({ sub: '' })]) {
     assert.equal((await request('/api/admin/me', {}, credential)).status, 401);
   }
+  assert.equal((await request('/api/admin/me', {}, token({ aud: 'another-client' }))).status, 503);
   const otherKey = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey;
   assert.equal((await request('/api/admin/me', {}, token({}, otherKey))).status, 401);
   for (const claims of [{ email: 'someone@gmail.com' }, { email: 'admin@home-serv.in.attacker.example' }, { email_verified: false }, { email_verified: 'true' }]) {
@@ -120,4 +122,31 @@ test('authorized category and city changes work while public catalog reads remai
   assert.equal(category.isActive, false);
   assert.equal((await request('/api/admin/cities/test/toggle', { method: 'PATCH', body: '{}' }, token())).status, 200);
   assert.equal(city.isActive, false); assert.equal(saves, 2);
+});
+
+
+test('reports safe diagnostics for Google certificate outages and OAuth client mismatches', async (t) => {
+  for (const [message, status, code] of [
+    ['Failed to retrieve verification certificates: network timeout', 503, 'GOOGLE_KEYS_UNAVAILABLE'],
+    ['Wrong recipient, payload audience != requiredAudience', 503, 'GOOGLE_CLIENT_MISMATCH'],
+    ['Token used too late: PRIVATE_JWT_CONTENT', 401, 'GOOGLE_TOKEN_EXPIRED'],
+    ['Token used too early: PRIVATE_JWT_CONTENT', 401, 'GOOGLE_TOKEN_NOT_YET_VALID'],
+    ['Invalid token signature: PRIVATE_JWT_CONTENT', 401, 'GOOGLE_TOKEN_INVALID'],
+  ]) {
+    const entries = [];
+    const app = express();
+    app.use(createRequireAdmin({ clientId: () => ` ${audience} `, verify: async (_token, expected) => { assert.equal(expected, audience); throw new Error(message); }, report: (entry) => entries.push(entry) }));
+    app.get('/', (_req, res) => res.json({}));
+    const request = await serve(t, app);
+    const response = await request('/', {}, 'PRIVATE_BEARER_TOKEN');
+    assert.equal(response.status, status);
+    const body = await response.json();
+    assert.equal(body.code, code);
+    assert.equal(entries[0].reference, body.reference);
+    assert.equal(entries[0].expectedClientId, audience);
+    for (const secret of ['PRIVATE_JWT_CONTENT', 'PRIVATE_BEARER_TOKEN']) {
+      assert.ok(!JSON.stringify(entries).includes(secret));
+      assert.ok(!JSON.stringify(body).includes(secret));
+    }
+  }
 });

@@ -40,3 +40,14 @@ No cloud resources or live IAM policies are changed by these code changes.
 ## Verification
 
 Run `node --test server/test/adminAuth.test.js` plus `npm run build` and `VITE_APP_MODE=admin npm run build`. Automated backend tests use locally signed RSA tokens and verify invalid signatures, other audiences/issuers, expiry, unverified/other emails, direct legacy-route bypasses, and valid authorized changes. Real Google login additionally requires the OAuth configuration above and a live check with both the allowed account and a different account.
+
+## Troubleshooting Google sign-in
+
+The sign-in page distinguishes a client-ID mismatch from an unavailable Google verification service. Failed verification produces a structured Cloud Run log with event `admin_google_verification_failed`, a safe reason code, a reference, and the configured public client ID. No raw Google exception, JWT, or bearer token is logged. In Cloud Run's API service logs, search for `admin_google_verification_failed`.
+
+- `GOOGLE_CLIENT_MISMATCH`: compare the **deployed admin build** client ID with the API's `GOOGLE_ADMIN_CLIENT_ID`. Check both trigger overrides. Changing an admin Cloud Run runtime variable does not rebuild Vite assets. Rebuild/redeploy the admin frontend, then refresh the page.
+- `GOOGLE_KEYS_UNAVAILABLE`: the API cannot retrieve Google's verification certificates. Check DNS and outbound HTTPS to `www.googleapis.com`. If Cloud Run sends all traffic through a VPC, verify the VPC provides appropriate internet egress; the documented setup uses `private-ranges-only` for its private MongoDB connection. Do not disable signature verification or add unplanned network resources to bypass the error.
+- `GOOGLE_TOKEN_EXPIRED` / `GOOGLE_TOKEN_NOT_YET_VALID`: sign in again and check the API's clock if fresh tokens keep failing.
+- `GOOGLE_TOKEN_INVALID` / `GOOGLE_IDENTITY_INVALID`: verification remains denied; use the failure reference and deployed revision to investigate. Do not share ID tokens or Authorization headers.
+
+A browser screenshot alone cannot establish which backend failure occurred. Real Google sign-in must be retried after the diagnostic backend revision is deployed.
