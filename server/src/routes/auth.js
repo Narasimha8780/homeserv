@@ -94,8 +94,8 @@ authRouter.post('/otp/verify', async (req, res) => {
 // --- Captain PIN sign-in -----------------------------------------------------
 
 authRouter.post('/captain/signin', async (req, res) => {
-  const { error, status, doc } = await signInWithPin(Captain, req.body.phone, req.body.pin);
-  if (error) return res.status(status).json({ error });
+  const { error, status, doc, code } = await signInWithPin(Captain, req.body.phone, req.body.pin);
+  if (error) return res.status(status).json({ error, code });
   res.json({ captain: doc, sessionToken: await issueSession('captain', doc) });
 });
 
@@ -122,8 +122,8 @@ authRouter.post('/captain/reset-pin', async (req, res) => {
 // Lets a signed-in person change their own PIN by proving the current one.
 authRouter.post('/change-pin', async (req, res) => {
   const Model = modelFor(req.body.role);
-  const { error, status, doc } = await signInWithPin(Model, req.body.phone, req.body.currentPin);
-  if (error) return res.status(status).json({ error });
+  const { error, status, doc, code } = await signInWithPin(Model, req.body.phone, req.body.currentPin);
+  if (error) return res.status(status).json({ error, code });
 
   const pinError = validatePin(req.body.newPin);
   if (pinError) return res.status(400).json({ error: pinError });

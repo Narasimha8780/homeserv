@@ -4,10 +4,12 @@ export const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:4000/a
 // number is already registered — instead of matching on error wording.
 export class ApiError extends Error {
   readonly status: number;
-  constructor(message: string, status: number) {
+  readonly code?: string;
+  constructor(message: string, status: number, code?: string) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -49,7 +51,7 @@ async function request<T>(path: string, options?: RequestInit, sessionRole?: Ses
   }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new ApiError(body.error || `Request failed: ${res.status}`, res.status);
+    throw new ApiError(body.error || `Request failed: ${res.status}`, res.status, body.code);
   }
   return res.json() as Promise<T>;
 }

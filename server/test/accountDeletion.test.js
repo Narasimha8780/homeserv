@@ -145,7 +145,9 @@ test('real PIN sign-in issues independent sessions and a deleted account cannot 
   assert.equal(a.length, 64); assert.notEqual(a, b);
   assert.equal((await state.request('/auth/account', 'DELETE', a)).status, 200);
   assert.equal((await state.request('/auth/session', 'GET', b)).status, 401);
-  assert.equal((await state.request('/customers/signin', 'POST', undefined, { phone: '9000000001', pin: '8937' })).status, 401);
+  const missing = await state.request('/customers/signin', 'POST', undefined, { phone: '9000000001', pin: '8937' });
+  assert.equal(missing.status, 404);
+  assert.equal((await missing.json()).code, 'ACCOUNT_NOT_FOUND');
 });
 
 test('a live Captain cannot edit another account', async (t) => {
@@ -153,4 +155,26 @@ test('a live Captain cannot edit another account', async (t) => {
   const { token } = await state.add('captain', 'owner');
   await state.add('captain', 'other');
   assert.equal((await state.request('/captains/other', 'PATCH', token, { bio: 'unauthorized edit' })).status, 403);
+});
+
+test('missing customer and Captain logins prompt signup while wrong PINs retain retry limits', async (t) => {
+  const state = await setup(t);
+  for (const [role, path] of [['customer', '/customers/signin'], ['captain', '/auth/captain/signin']]) {
+    const missing = await state.request(path, 'POST', undefined, { phone: '9000000001', pin: '8937' });
+    assert.equal(missing.status, 404);
+    assert.equal((await missing.json()).code, 'ACCOUNT_NOT_FOUND');
+    const { account } = await state.add(role, role);
+    account.pinHash = await hashPin('8937');
+    account.save = async () => {};
+    const wrong = await state.request(path, 'POST', undefined, { phone: '9000000001', pin: '1111' });
+    assert.equal(wrong.status, 401);
+    const body = await wrong.json();
+    assert.match(body.error, /Wrong PIN/);
+    assert.equal(body.code, undefined);
+    assert.equal(account.failedAttempts, 1);
+    account.deletionPending = true;
+    const pending = await state.request(path, 'POST', undefined, { phone: '9000000001', pin: '8937' });
+    assert.equal(pending.status, 409);
+    assert.equal((await pending.json()).code, 'ACCOUNT_DELETION_PENDING');
+  }
 });

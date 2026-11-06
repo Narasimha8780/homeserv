@@ -27,10 +27,12 @@ export const CustomerAuthGate: React.FC = () => {
   const [confirmPin, setConfirmPin] = useState('');
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [accountMissing, setAccountMissing] = useState(false);
   // Bumped to remount the verifier so it starts over at the phone step.
   const [verifierKey, setVerifierKey] = useState(0);
 
   const switchMode = (next: Mode) => {
+    setAccountMissing(false);
     setMode(next);
     setStep(next === 'signup' ? 'verify' : 'signin');
     setVerification(null);
@@ -97,9 +99,11 @@ export const CustomerAuthGate: React.FC = () => {
     if (isBusy) return;
     setIsBusy(true);
     setError(null);
+    setAccountMissing(false);
     try {
       await signInCustomer(formatIndianPhone(phone), pin);
     } catch (err) {
+      setAccountMissing(isApiError(err, 404) && err.code === 'ACCOUNT_NOT_FOUND');
       setError(err instanceof Error ? err.message : 'Could not sign you in. Try again.');
       setPin('');
     } finally {
@@ -168,6 +172,7 @@ export const CustomerAuthGate: React.FC = () => {
             purpose="signup"
             role="customer"
             idPrefix="signup"
+            initialPhone={phone}
             onAlreadyRegistered={showAlreadyRegistered}
             onVerified={(v) => {
               setVerification(v);
@@ -239,9 +244,10 @@ export const CustomerAuthGate: React.FC = () => {
             <h2 className="text-2xl font-bold text-ink">Welcome back</h2>
             <p className="text-sm text-ink-3 mt-1">Sign in with your mobile number and PIN.</p>
           </div>
-          <PhoneField id="customer-phone" value={phone} onChange={setPhone} autoFocus={phone.length !== 10} />
+          <PhoneField id="customer-phone" value={phone} onChange={(value) => { setPhone(value); setAccountMissing(false); setError(null); }} autoFocus={phone.length !== 10} />
           <PinInput id="customer-pin" label="Your PIN" value={pin} onChange={setPin} autoFocus={phone.length === 10} />
           {errorText}
+          {accountMissing && <button type="button" className="btn btn-primary w-full" onClick={() => switchMode('signup')}>Create account</button>}
           <button
             type="submit"
             disabled={isBusy || phone.length !== 10 || pin.length !== PIN_LENGTH}

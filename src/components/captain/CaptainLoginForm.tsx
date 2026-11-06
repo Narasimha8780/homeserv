@@ -1,3 +1,4 @@
+import { isApiError } from '../../utils/api';
 import React, { useState } from 'react';
 import { useApp, type PhoneVerification } from '../../context/AppContext';
 import { AuthLayout, PhoneField } from '../common/AuthLayout';
@@ -20,6 +21,7 @@ export const CaptainLoginForm: React.FC<{
   const [verifierKey, setVerifierKey] = useState(0);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [accountMissing, setAccountMissing] = useState(false);
 
   const ready = phone.length === 10 && pin.length === PIN_LENGTH;
 
@@ -28,10 +30,12 @@ export const CaptainLoginForm: React.FC<{
     if (!ready || isBusy) return;
     setIsBusy(true);
     setError(null);
+    setAccountMissing(false);
     try {
       // On success AppContext signs the captain in and CaptainApp re-renders.
       await signInCaptain(formatIndianPhone(phone), pin);
     } catch (err) {
+      setAccountMissing(isApiError(err, 404) && err.code === 'ACCOUNT_NOT_FOUND');
       setError(err instanceof Error ? err.message : 'Could not sign you in. Try again.');
       setPin('');
     } finally {
@@ -72,9 +76,10 @@ export const CaptainLoginForm: React.FC<{
           <p className="text-sm text-ink-3 -mt-2">
             Sign in with your mobile number and the 4-digit PIN you chose when you listed your service.
           </p>
-          <PhoneField id="captain-phone" value={phone} onChange={setPhone} autoFocus={phone.length !== 10} />
+          <PhoneField id="captain-phone" value={phone} onChange={(value) => { setPhone(value); setAccountMissing(false); setError(null); }} autoFocus={phone.length !== 10} />
           <PinInput id="captain-pin" label="Your PIN" value={pin} onChange={setPin} autoFocus={phone.length === 10} />
           {error && <p className="text-sm text-danger-ink font-semibold text-center">{error}</p>}
+          {accountMissing && <button type="button" onClick={onNewCaptain} className="btn btn-primary w-full">Create Captain account</button>}
           <button type="submit" disabled={isBusy || !ready} className="btn btn-primary w-full h-[3.25rem] text-[15px]">
             {isBusy ? 'Signing in…' : 'Sign in'}
           </button>

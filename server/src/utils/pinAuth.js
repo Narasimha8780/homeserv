@@ -1,9 +1,8 @@
 import { normalizePhone } from './phone.js';
 import { verifyPin, lockoutRemainingMs, lockoutMessage, MAX_ATTEMPTS, LOCKOUT_MS } from './pin.js';
 
-// One PIN sign-in implementation shared by customers and captains: same lockout
-// rules, and the same deliberately vague error when the account doesn't exist so
-// the response can't be used to find out which numbers are registered.
+// Shared customer/Captain sign-in. Missing accounts get a signup prompt;
+// existing accounts retain PIN-attempt limits and lockouts.
 export async function signInWithPin(Model, phoneRaw, pin) {
   const phoneNormalized = normalizePhone(phoneRaw);
   if (phoneNormalized.length !== 10) {
@@ -11,7 +10,13 @@ export async function signInWithPin(Model, phoneRaw, pin) {
   }
 
   const doc = await Model.findOne({ phoneNormalized });
-  if (!doc || !doc.pinHash || doc.deletionPending) {
+  if (!doc) {
+    return { error: 'No account found for this number. Please create an account.', status: 404, code: 'ACCOUNT_NOT_FOUND' };
+  }
+  if (doc.deletionPending) {
+    return { error: 'Account deletion is still in progress. Please contact admin@home-serv.in if you need help.', status: 409, code: 'ACCOUNT_DELETION_PENDING' };
+  }
+  if (!doc.pinHash) {
     return { error: 'Wrong number or PIN', status: 401 };
   }
 

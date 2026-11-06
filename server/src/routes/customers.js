@@ -43,8 +43,8 @@ customersRouter.post('/signup', async (req, res) => {
 
 // Sign in: phone + PIN.
 customersRouter.post('/signin', async (req, res) => {
-  const { error, status, doc } = await signInWithPin(Customer, req.body.phone, req.body.pin);
-  if (error) return res.status(status).json({ error });
+  const { error, status, doc, code } = await signInWithPin(Customer, req.body.phone, req.body.pin);
+  if (error) return res.status(status).json({ error, code });
   res.json({ customer: doc, sessionToken: await issueSession('customer', doc) });
 });
 
