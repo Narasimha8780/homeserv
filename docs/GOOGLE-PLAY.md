@@ -105,3 +105,7 @@ References:
 - AdMob Android banners: https://developers.google.com/admob/android/banner
 - AdMob consent: https://developers.google.com/admob/android/privacy
 - AdMob app-ads.txt: https://support.google.com/admob/answer/9363762
+
+## Download the test APK from GitHub
+
+The cloud workspace file viewer may not provide a Download button. Use the repository's **Actions → Download Android test APK** workflow instead. It runs when the workflow is first added to main, and can be rerun with **Run workflow**. After a successful run, scroll to **Artifacts** and download **HomeServ-Android-test-APK** while signed in to GitHub. Extract the downloaded ZIP and transfer app-debug.apk to your Android phone. This is a debug-signed test build with Google test ads; it is not a Play Store release. Artifacts expire after 14 days; rerun the workflow for a new copy. The matching production API must be deployed before testing.

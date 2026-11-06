@@ -1,0 +1,53 @@
+name: Download Android test APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/android-test-apk.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build downloadable test APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android build tools
+        run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0' 'build-tools;36.0.0'
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Build and sync Android app
+        env:
+          VITE_API_URL: https://api.home-serv.in/api
+          VITE_APP_MODE: customer
+          VITE_ADMOB_ENABLED: 'true'
+          VITE_ADMOB_TEST_MODE: 'true'
+        run: npm run android:sync
+      - name: Build debug-signed APK
+        working-directory: android
+        run: bash ./gradlew --no-daemon --max-workers=2 assembleDebug
+      - name: Save downloadable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: HomeServ-Android-test-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
