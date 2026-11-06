@@ -7,6 +7,12 @@ on:
     paths:
       - .github/workflows/android-test-apk.yml
       - .github/scripts/setup-android.sh
+      - 'src/**'
+      - 'public/**'
+      - 'android/**'
+      - package.json
+      - package-lock.json
+      - capacitor.config.ts
 
 permissions:
   contents: read

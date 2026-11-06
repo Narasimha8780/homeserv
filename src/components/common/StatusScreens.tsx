@@ -42,10 +42,12 @@ function StatusLayout({ icon, title, children, onRetry, retryLabel }: {
 export function ErrorScreen({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <StatusLayout icon={<WifiOff className="w-7 h-7" />} title="Couldn't reach HomeServ" onRetry={onRetry} retryLabel="Try again">
-      <p>Check your internet connection and try again.</p>
-      <p className="text-xs text-ink-3">
+      <p>We couldn’t connect to the HomeServ service. Please try again in a moment, or check your connection.</p>
+      {import.meta.env.DEV && <p className="text-xs text-ink-3">
         {message} · If you're running locally, start the API with <code className="font-mono">npm run server:dev</code>.
-      </p>
+      </p>}
+      <p className="text-xs text-ink-3">If this continues, contact <a className="underline" href="mailto:admin@home-serv.in">admin@home-serv.in</a>.</p>
+      <p className="text-xs"><a className="underline" href="/privacy.html">Privacy Policy</a></p>
     </StatusLayout>
   );
 }
@@ -54,8 +56,7 @@ export function EmptyScreen({ onRetry }: { onRetry: () => void }) {
   return (
     <StatusLayout icon={<Database className="w-7 h-7" />} title="No data yet" onRetry={onRetry} retryLabel="Reload">
       <p>
-        Connected to the server, but the database is empty — no cities have been set up. Run the seed script (
-        <code className="font-mono">npm run server:seed</code>), then reload.
+        HomeServ is connected, but no service locations are available yet. Please try again later or contact admin@home-serv.in.
       </p>
     </StatusLayout>
   );

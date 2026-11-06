@@ -12,7 +12,7 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { pushBackHandler, runBackHandlers } from './utils/backStack';
 
 function AppShell() {
-  const { role, setRole, customerTab, setCustomerTab, selectedCategoryId, setSelectedCategoryId, selectedSubcategoryId, setSelectedSubcategoryId, isLoading, loadError, allCities, resetToDefault } = useApp();
+  const { role, setRole, customerTab, setCustomerTab, selectedCategoryId, setSelectedCategoryId, selectedSubcategoryId, setSelectedSubcategoryId, isLoading, loadError, allCities, reloadData } = useApp();
   const [isCityOpen, setCityOpen] = useState(false);
   const [isAccountOpen, setAccountOpen] = useState(false);
 
@@ -53,8 +53,8 @@ function AppShell() {
   }, [role]);
 
   if (isLoading) return <LoadingScreen />;
-  if (loadError) return <ErrorScreen message={loadError} onRetry={resetToDefault} />;
-  if (allCities.length === 0) return <EmptyScreen onRetry={resetToDefault} />;
+  if (loadError) return <ErrorScreen message={loadError} onRetry={() => { void reloadData(); }} />;
+  if (allCities.length === 0) return <EmptyScreen onRetry={() => { void reloadData(); }} />;
 
   return (
     <div className={`min-h-dvh flex flex-col ${role === 'customer' ? 'customer-shell' : 'captain-shell'}`}>

@@ -311,3 +311,42 @@ All three fire automatically from `$BRANCH_NAME`/`$COMMIT_SHA` on the push that 
 ## Cost note
 
 Cloud Run scales to zero when idle — you only pay for the VM running MongoDB continuously (a small `e2-micro` is enough for this dataset) plus the VPC connector's minimal always-on cost.
+
+
+## Android app cannot reach the API
+
+Capacitor 8 Android loads packaged assets from `https://localhost`, even though
+its data API is remote. `server/src/utils/corsOptions.js` always includes this
+exact origin when CORS_ORIGIN restricts access to configured websites. Deploy
+the updated **API service**, not just the web service, for that change to apply.
+It preserves existing allowed website origins and does not allow arbitrary
+localhost ports or lookalike hostnames.
+
+From the repository root in an authenticated Cloud Shell with the correct GCP
+project selected, the existing deployment configuration can be run with:
+
+```sh
+gcloud builds submit --config server/cloudbuild-api.yaml \
+  --substitutions=_SERVICE_NAME=homeserv-api,BRANCH_NAME=main,COMMIT_SHA=android-cors-fix
+```
+
+Alternatively, run the existing API Cloud Build trigger against latest main.
+Verify public health and Android response headers:
+
+```sh
+curl -i https://api.home-serv.in/api/health -H 'Origin: https://localhost'
+curl -i -X OPTIONS https://api.home-serv.in/api/auth/account \
+  -H 'Origin: https://localhost' \
+  -H 'Access-Control-Request-Method: DELETE' \
+  -H 'Access-Control-Request-Headers: authorization,content-type'
+```
+
+The health response must be JSON with ok=true and
+`Access-Control-Allow-Origin: https://localhost`; OPTIONS must allow DELETE and
+authorization/content-type. If health does not open even in the phone browser,
+also check API DNS, TLS certificate, load-balancer routing, Cloud Run ingress,
+and the API service/database startup logs. A healthy website alone does not
+establish a healthy API. The APK workflow embeds https://api.home-serv.in/api.
+The existing APK can use the server-side CORS fix without reinstalling. New APK
+builds also replace developer-only error instructions with support information,
+and retrying a connection no longer clears the user's sign-in or favorites.

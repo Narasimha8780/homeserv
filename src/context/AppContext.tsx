@@ -115,6 +115,7 @@ interface AppContextType {
   toggleCityActive: (id: string) => Promise<void>;
 
   resetToDefault: () => void;
+  reloadData: () => Promise<void>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -589,6 +590,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         addCategory,
         toggleCityActive,
         resetToDefault,
+        reloadData: loadAll,
       }}
     >
       {children}

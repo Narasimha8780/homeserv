@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
+import { corsOptions } from './utils/corsOptions.js';
 import { connectDB } from './db.js';
 import { Category } from './models/Category.js';
 import { ensureServiceCategories } from './utils/ensureServiceCategories.js';
@@ -17,20 +18,7 @@ import { adminRouter } from './routes/admin.js';
 
 const app = express();
 
-const allowedOrigins = (process.env.CORS_ORIGIN || '')
-  .split(',')
-  .map((o) => o.trim())
-  .filter(Boolean);
-
-app.use(
-  cors(
-    allowedOrigins.length > 0
-      ? {
-          origin: allowedOrigins,
-        }
-      : undefined,
-  ),
-);
+app.use(cors(corsOptions()));
 app.use(express.json());
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
