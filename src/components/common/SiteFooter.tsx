@@ -14,6 +14,8 @@ export const SiteFooter: React.FC = () => (
         <ShieldCheck className="w-4 h-4" />
         Directory only — HomeServ never handles bookings or payments.
       </p>
+      <a href="/privacy" className="text-[13px] text-ink-2 underline underline-offset-4">Privacy Policy</a>
+      <a href="/delete-account" className="text-[13px] text-ink-2 underline underline-offset-4">Delete account</a>
       <p className="text-[13px] text-ink-3">© {new Date().getFullYear()} HomeServ</p>
     </div>
   </footer>
