@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - .github/workflows/android-test-apk.yml
+      - .github/scripts/setup-android.sh
 
 permissions:
   contents: read
@@ -28,10 +29,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-      - name: Install Android build tools
-        run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0' 'build-tools;36.0.0'
+      - name: Use runner SDK and install Android build tools
+        run: bash .github/scripts/setup-android.sh
       - name: Install locked dependencies
         run: npm ci
       - name: Build and sync Android app
