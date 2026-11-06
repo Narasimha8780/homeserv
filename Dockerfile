@@ -33,5 +33,5 @@ COPY --from=build /app/dist ./dist
 ENV PORT=8080
 EXPOSE 8080
 
-# -s enables SPA fallback (all routes serve index.html)
-CMD ["sh", "-c", "serve -s dist -l ${PORT}"]
+# Serve policy pages before falling back to the React app for application routes.
+CMD ["sh", "-c", "serve dist --config serve.json -l ${PORT}"]

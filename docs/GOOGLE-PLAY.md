@@ -12,7 +12,7 @@
 - Support: admin@home-serv.in
 - Captain registration is intended for ages 18+; this is not a declaration of the customer audience.
 
-The public policy and deletion pages are static and need no login or API connection. Deploy the website and verify both public URLs before entering them in Play Console. The existing web container serves clean HTML URLs via `serve -s`.
+The public policy and deletion pages are static and need no login or API connection. Deploy the website and verify both public URLs before entering them in Play Console. The web container uses `serve dist --config serve.json` with explicit policy-page rewrites before the React fallback. Do not use `serve -s`: its catch-all rewrite can hide the policy pages.
 
 ## Release build
 
