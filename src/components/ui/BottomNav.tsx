@@ -23,7 +23,7 @@ export function BottomNav<T extends string>({
   return (
     <nav
       className={`bottom-nav ${className} fixed inset-x-3 z-40 glass border border-line-strong rounded-[1.6rem] shadow-pop`}
-      style={{ bottom: 'calc(0.75rem + var(--sa-bottom))' }}
+      style={{ bottom: 'calc(0.75rem + var(--sa-bottom) + var(--ad-banner-height, 0px))' }}
     >
       <ul className="flex items-stretch justify-around px-1">
         {items.map((item) => {

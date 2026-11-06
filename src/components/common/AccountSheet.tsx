@@ -1,3 +1,4 @@
+import { adsEnabled, openAdPrivacyChoices } from '../../utils/ads';
 import { DeleteAccountDialog } from './DeleteAccountDialog';
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
@@ -23,7 +24,7 @@ const HelpSheet: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onC
     <Sheet open={open} onClose={onClose} label={t('help')}>
       <SheetHeader title={t('help')} subtitle="Answers to common questions" icon={<CircleHelp className="w-5 h-5" />} onClose={onClose} />
       <SheetBody className="px-5 pb-[calc(1.25rem+var(--sa-bottom))] space-y-2.5">
-        <a href="/privacy" className="block rounded-2xl border border-line bg-surface-2 p-4 text-sm font-semibold text-ink underline underline-offset-4">Privacy Policy &amp; account-deletion requests</a>
+        <a href="/privacy.html" className="block rounded-2xl border border-line bg-surface-2 p-4 text-sm font-semibold text-ink underline underline-offset-4">Privacy Policy &amp; account-deletion requests</a>
         {FAQS.map((f) => (
           <details key={f.q} className="group rounded-2xl bg-surface-2 border border-line open:bg-surface-3/60">
             <summary className="flex items-center justify-between gap-3 p-4 text-sm font-semibold text-ink list-none cursor-pointer">
@@ -72,6 +73,7 @@ export const AccountSheet: React.FC<{ open: boolean; onClose: () => void }> = ({
   } = useApp();
   const [helpOpen, setHelpOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [adPrivacyMessage, setAdPrivacyMessage] = useState('');
 
   const THEMES: { id: AppTheme; label: string; icon: React.ElementType }[] = [
     { id: 'dark', label: t('themeDark'), icon: Moon },
@@ -121,8 +123,13 @@ export const AccountSheet: React.FC<{ open: boolean; onClose: () => void }> = ({
           {profile ? (
             <button type="button" onClick={() => setDeleteOpen(true)} className="block w-full rounded-2xl px-3.5 py-3 text-left text-sm font-semibold text-danger-ink">Delete account</button>
           ) : (
-            <a href="/delete-account" className="block rounded-2xl px-3.5 py-3 text-sm font-semibold text-ink-2 underline underline-offset-4">Account deletion information</a>
+            <a href="/delete-account.html" className="block rounded-2xl px-3.5 py-3 text-sm font-semibold text-ink-2 underline underline-offset-4">Account deletion information</a>
           )}
+          {adsEnabled && <button type="button" className="block px-3.5 py-3 text-sm font-semibold text-ink" onClick={async () => {
+            try { setAdPrivacyMessage(await openAdPrivacyChoices()); }
+            catch { setAdPrivacyMessage('Could not load ad privacy choices. Please try again.'); }
+          }}>Ad privacy choices</button>}
+          {adPrivacyMessage && <p role="status" className="px-3.5 text-sm text-ink-2">{adPrivacyMessage}</p>}
           <Row icon={<CircleHelp className="w-[18px] h-[18px]" />} label={t('help')} onClick={() => setHelpOpen(true)} />
         </div>
 

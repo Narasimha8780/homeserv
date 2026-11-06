@@ -1,4 +1,4 @@
-FROM node:20-alpine AS build
+FROM node:24-alpine AS build
 
 WORKDIR /app
 
@@ -23,7 +23,7 @@ ENV VITE_GOOGLE_ADMIN_CLIENT_ID=$VITE_GOOGLE_ADMIN_CLIENT_ID
 
 RUN npm run build
 
-FROM node:20-alpine
+FROM node:24-alpine
 
 WORKDIR /app
 RUN npm install -g serve

@@ -1,3 +1,4 @@
+import { AndroidBannerAds } from '../ads/AndroidBannerAds';
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { CaptainDirectory } from './CaptainDirectory';
@@ -29,7 +30,8 @@ export const CustomerApp: React.FC<{ onOpenCity: () => void; onOpenAccount: () =
 
   return (
     <>
-      <main className="pb-[calc(7.5rem+var(--sa-bottom))] xl:pb-16">
+      <AndroidBannerAds />
+      <main className="pb-[calc(7.5rem+var(--sa-bottom)+var(--ad-banner-height,0px))] xl:pb-[calc(4rem+var(--ad-banner-height,0px))]">
         {customerTab === 'home' && <CaptainDirectory onOpenProfile={openProfile} onOpenCity={onOpenCity} />}
         {customerTab === 'favorites' && <CustomerFavoritesTab onOpenProfile={openProfile} />}
       </main>

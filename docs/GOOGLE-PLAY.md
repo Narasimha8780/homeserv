@@ -4,7 +4,7 @@
 
 - App name: HomeServ
 - Package: in.homeserv.app (preserve for updates)
-- Current version: 1.10, code 11; confirm code 11 has not already been uploaded.
+- Current version: 1.11, code 12; confirm code 12 is higher than every previous upload.
 - Android minimum API 24, target/compile API 36.
 - Website: https://home-serv.in
 - Privacy policy: https://home-serv.in/privacy
@@ -65,3 +65,43 @@ Customer and Captain sign-in, signup and PIN-reset responses now include a sessi
 Tokens expire after 30 days and only SHA-256 token hashes are stored server-side. Existing remembered profiles without a valid session are not restored. Session checks run on startup, focus, reconnect, visibility changes, and every 15 seconds while active. Revocation is enforced by the API immediately; a disconnected device cannot have its local screen remotely cleared until it reconnects. Older installed app binaries need an update to participate in these checks.
 
 Deletion first marks an account unavailable, cleans up associated data, deletes the account and revokes every session for that role/account. Cleanup failures return an error and can be retried with the same session. Customer and Captain accounts are separate, even if they use the same phone number. Database records store verification-document references, not the external file contents; verify deletion of externally hosted documents through their storage provider as part of privacy operations.
+
+## Upload this Android update
+
+The updated Android release is version 1.11, versionCode 12. The current test artifacts are `/workspace/homeserv-artifacts/HomeServ-1.11-test.apk` (debug-signed, test banners enabled) and `/workspace/homeserv-artifacts/HomeServ-1.11-unsigned.aab` (unsigned, ads off). Confirm 12 is higher than every version code already uploaded; otherwise increase it before rebuilding. The package remains in.homeserv.app. All shared React features, including confirmed account deletion and cross-device session revocation, are packaged by Capacitor. Deploy the matching API before distributing this Android update.
+
+1. In Play Console, complete your personal developer identity/contact/device verification and the production-access requirements displayed for your account. A personal developer account may monetize. The US$25 registration payment is separate from ads or in-app purchase configuration; you do not need to create another developer account just because the app was initially free or non-monetized.
+2. Restore your existing upload keystore securely. In Android Studio, open android/, choose Build → Generate Signed App Bundle / APK → Android App Bundle, and select the correct existing upload key. Alternatively use the ignored android/app/keystore.properties referenced by Gradle and run the release command. If this is the first release and you genuinely have no existing key, create and securely back up an upload key through Android Studio and enroll in Play App Signing. For an existing app, compare the upload certificate in Console rather than inventing a new key.
+3. Build with the production HTTPS API and public/customer mode. Do not copy .env.example unchanged: its admin setting is for the admin build. The signed bundle must be built with VITE_APP_MODE=customer.
+4. In Play Console, create/select HomeServ, choose Free, and upload the signed .aab under Internal testing → Create release (menu wording may vary). Upload the .aab, not app-debug.apk. Let Play validate it, add release notes, add internal testers and share the opt-in link. Install through Play to test the actual distributed build.
+5. Finish Store listing (name, descriptions, support email, 512×512 icon, 1024×500 feature graphic, genuine screenshots). Set privacy URL https://home-serv.in/privacy and account-deletion URL https://home-serv.in/delete-account; verify both work publicly. Complete App access, content rating, target audience, ads, Data Safety, and any Advertising ID declaration shown for the merged manifest. Provide a review account in Console if needed.
+6. Run the required closed test and apply for production access if Console requires it. New personal accounts can have additional testing requirements; follow the exact tester count and continuous duration shown in your account. Complete the pre-launch checks before submitting a production release for review.
+
+Suggested release notes: Added privacy information, account deletion with confirmation, and secure session revocation across devices. Improved Android policy-page links. Prepared optional non-blocking banner advertising.
+
+### Banner advertising and monetization
+
+This code uses only a bottom banner, no interstitial, rewarded, app-open or full-screen ads. A banner does not block users for 3–5 seconds. It stays in its reserved strip while the signed-in customer directory is visible. Do not implement a 3-second refresh or hide/click an ad automatically to manufacture short impressions; let the SDK manage approved refresh behavior.
+
+Banner integration uses @capacitor-community/admob 8.3.0. Ads are OFF by default. A test APK can be built with VITE_ADMOB_ENABLED=true and VITE_ADMOB_TEST_MODE=true; it uses Google's demo banner ID. Google's demo Android app ID is the Gradle default. Test ads do not earn money. An actual native test device, working AdMob UMP setup and network access are needed to validate consent and rendering. No real ad impression or revenue has been verified here.
+
+Before requesting ads, the app requests Google's UMP consent information and shows a consent form when required. It initializes ads only if canRequestAds is true. If consent/network setup fails, the app continues without a banner. Account settings include Ad privacy choices. The banner is hidden while dialogs/sheets or form fields are active and when the app is backgrounded. Layout reserves 50dp for the banner plus a 16dp separation buffer and raises bottom navigation. Physical-device checks must confirm safe-area, keyboard, rotation and modal behavior.
+
+To turn on revenue:
+
+1. Register at https://admob.google.com using your Google account. Complete payment profile, identity/address, bank and tax requirements shown for your region. A personal Play account does not prevent AdMob earnings.
+2. Add an Android app for HomeServ, package in.homeserv.app. If it is not published yet, select the option indicating it is not listed in a supported app store. Link the Play listing when available. Create a Banner ad unit. Record the PUBLIC app ID (ca-app-pub-…~…) and banner ID (ca-app-pub-…/…). These are identifiers, not passwords.
+3. Configure Privacy & messaging in AdMob (including applicable consent messages), decide the actual customer target audience, and apply any child-directed/under-age settings required for that audience. The Captain 18+ rule alone does not establish the age of all customers. Review SDK disclosures, the privacy policy and Play Data Safety before enabling live advertising.
+4. Set the real app ID through ORG_GRADLE_PROJECT_ADMOB_APP_ID or local Gradle property ADMOB_APP_ID. For the web asset build set VITE_ADMOB_ENABLED=true, VITE_ADMOB_TEST_MODE=false and VITE_ADMOB_BANNER_ID to the real banner unit. Rebuild and sign a new version. Never pair a live banner unit with the Google demo app ID. Keep test mode for development and test devices; never click your own live ads.
+5. Set the Play Contains ads declaration accurately for the distributed build. The advertising SDK may merge the Advertising ID permission even when the feature is off: inspect the merged release manifest and complete the related Console declaration. Adding ads later is allowed; update declarations before releasing that version.
+6. Add a developer website in the Play listing. Publish app-ads.txt at https://home-serv.in/app-ads.txt using the EXACT publisher record supplied by your AdMob account. No record is generated here because the real publisher ID is unknown. Complete AdMob app verification/readiness checks; availability of ads/revenue is not guaranteed simply by installing an SDK.
+
+A free app can earn from ads. If you published it as Free, do not assume you can later change the same package to a paid download; use supported monetization options such as ads or appropriately implemented in-app purchases. Digital subscriptions or paid in-app features may require Google Play Billing. They are not implemented in this release.
+
+References:
+- Play Console help: https://support.google.com/googleplay/android-developer/
+- Personal-account testing: https://support.google.com/googleplay/android-developer/answer/14151465
+- Android bundle uploads: https://developer.android.com/studio/publish/upload-bundle
+- AdMob Android banners: https://developers.google.com/admob/android/banner
+- AdMob consent: https://developers.google.com/admob/android/privacy
+- AdMob app-ads.txt: https://support.google.com/admob/answer/9363762

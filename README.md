@@ -138,7 +138,9 @@ See [DEPLOY.md](DEPLOY.md) for the full guide: MongoDB on a Compute Engine VM, t
 
 App ID: `in.homeserv.app` (based on home-serv.in). **This cannot change after your first upload.**
 
-A release signing key already exists at `android/app/homeserv-release.jks`, referenced by `android/app/keystore.properties` (both gitignored — never commit them). **Back up both files somewhere safe outside this machine right now** (password manager, encrypted cloud storage). If you lose the keystore, you can never publish an update to this app again — Google cannot recover or reset it for you.
+Release signing requires your upload keystore and `android/app/keystore.properties` (both gitignored). They may not be present in a fresh checkout. Back them up securely and never commit them. With Play App Signing, Google manages the app signing key; an upload-key reset may be available through Play Console. For an existing app, confirm the upload certificate before selecting a key.
+
+See [the current Android upload and banner monetization guide](docs/GOOGLE-PLAY.md) for account setup, test/release builds, consent and signing prerequisites.
 
 To build the signed release bundle for upload:
 
