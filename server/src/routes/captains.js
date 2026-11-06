@@ -1,3 +1,5 @@
+import { requireAccount } from '../middleware/accountAuth.js';
+import { issueSession } from '../utils/sessions.js';
 import { Category } from '../models/Category.js';
 import { validateCaptainSubcategories } from '../utils/captainServices.js';
 import { Router } from 'express';
@@ -8,7 +10,7 @@ import { redeemVerificationToken } from '../utils/verificationToken.js';
 export const captainsRouter = Router();
 
 captainsRouter.get('/', async (_req, res) => {
-  const captains = await Captain.find().sort({ createdAt: -1 });
+  const captains = await Captain.find({ deletionPending: { $ne: true } }).sort({ createdAt: -1 });
   res.json(captains);
 });
 
@@ -70,13 +72,20 @@ captainsRouter.post('/', async (req, res) => {
     profileViews: 0,
     contactClicks: 0,
   });
-  res.status(201).json(captain);
+  res.status(201).json({ captain, sessionToken: await issueSession('captain', captain) });
 });
 
-captainsRouter.patch('/:id', async (req, res) => {
+captainsRouter.patch('/:id', async (req, res, next) => {
   // Verification and review totals cannot be edited through a public profile update.
   if (['kycStatus', 'rating', 'reviewCount'].some((field) => field in req.body)) {
     return res.status(403).json({ error: 'Verification and review totals cannot be changed here.' });
+  }
+  return requireAccount(req, res, () => updateOwnProfile(req, res).catch(next));
+});
+
+async function updateOwnProfile(req, res) {
+  if (req.accountAuth.session.role !== 'captain' || String(req.accountAuth.account._id) !== req.params.id) {
+    return res.status(403).json({ error: 'You can only edit your own profile.' });
   }
   const allowed = ['bio', 'areas', 'startingPrice', 'isAvailable'];
   const updates = {};
@@ -95,7 +104,7 @@ captainsRouter.patch('/:id', async (req, res) => {
   const captain = await Captain.findByIdAndUpdate(req.params.id, updates, { new: true });
   if (!captain) return res.status(404).json({ error: 'Captain not found' });
   res.json(captain);
-});
+}
 
 captainsRouter.patch('/:id/view', async (req, res) => {
   const captain = await Captain.findByIdAndUpdate(

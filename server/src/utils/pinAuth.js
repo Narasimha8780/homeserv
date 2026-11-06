@@ -11,7 +11,7 @@ export async function signInWithPin(Model, phoneRaw, pin) {
   }
 
   const doc = await Model.findOne({ phoneNormalized });
-  if (!doc || !doc.pinHash) {
+  if (!doc || !doc.pinHash || doc.deletionPending) {
     return { error: 'Wrong number or PIN', status: 401 };
   }
 

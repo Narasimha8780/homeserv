@@ -1,3 +1,4 @@
+import { issueSession } from '../utils/sessions.js';
 import { Router } from 'express';
 import { Customer } from '../models/Customer.js';
 import { validatePin, hashPin } from '../utils/pin.js';
@@ -37,14 +38,14 @@ customersRouter.post('/signup', async (req, res) => {
   customer.lockedUntil = undefined;
   await customer.save();
 
-  res.status(201).json({ customer });
+  res.status(201).json({ customer, sessionToken: await issueSession('customer', customer) });
 });
 
 // Sign in: phone + PIN.
 customersRouter.post('/signin', async (req, res) => {
   const { error, status, doc } = await signInWithPin(Customer, req.body.phone, req.body.pin);
   if (error) return res.status(status).json({ error });
-  res.json({ customer: doc });
+  res.json({ customer: doc, sessionToken: await issueSession('customer', doc) });
 });
 
 // Forgot PIN: set a new one once the number has been verified by OTP.
@@ -62,5 +63,5 @@ customersRouter.post('/reset-pin', async (req, res) => {
   customer.failedAttempts = 0;
   customer.lockedUntil = undefined;
   await customer.save();
-  res.json({ customer });
+  res.json({ customer, sessionToken: await issueSession('customer', customer) });
 });

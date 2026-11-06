@@ -15,7 +15,8 @@ test('registration, reload and editing retain multiple sub-services', { skip: !p
   const server = app.listen(0, '127.0.0.1');
   await new Promise((resolve) => server.on('listening', resolve));
   const url = 'http://127.0.0.1:' + server.address().port + '/captains';
-  const request = (path, method, body) => fetch(url + path, { method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  let sessionToken;
+  const request = (path, method, body) => fetch(url + path, { method, headers: {'Content-Type':'application/json', ...(sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {})}, body: JSON.stringify(body) });
   try {
     await Category.create({_id:'spa',title:'Beauty & Personal Care',iconName:'Flower2'});
     const token = await issueVerificationToken('9000000001');
@@ -25,7 +26,9 @@ test('registration, reload and editing retain multiple sub-services', { skip: !p
       whatsapp:'919000000001',avatar:'test.png',
     });
     assert.equal(response.status,201);
-    const created = await response.json();
+    const registration = await response.json();
+    const created = registration.captain;
+    sessionToken = registration.sessionToken;
     assert.deepEqual(created.subcategories,['spa-mehendi','spa-saree-draping']);
     const reloaded = await (await fetch(url)).json();
     assert.deepEqual(reloaded[0].subcategories,created.subcategories);

@@ -8,6 +8,7 @@ import { citiesRouter } from './routes/cities.js';
 import { categoriesRouter } from './routes/categories.js';
 import { captainsRouter } from './routes/captains.js';
 import { reviewsRouter } from './routes/reviews.js';
+import { accountRouter } from './routes/account.js';
 import { authRouter } from './routes/auth.js';
 import { customersRouter } from './routes/customers.js';
 import { locationsRouter } from './routes/locations.js';
@@ -39,6 +40,7 @@ app.use('/api/categories', categoriesRouter);
 app.use('/api/captains', captainsRouter);
 app.use('/api/reviews', reviewsRouter);
 app.use('/api/auth', authRouter);
+app.use('/api/auth', accountRouter);
 app.use('/api/customers', customersRouter);
 app.use('/api/locations', locationsRouter);
 

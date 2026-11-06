@@ -1,3 +1,4 @@
+import { issueSession } from '../utils/sessions.js';
 import { randomInt } from 'node:crypto';
 import { Router } from 'express';
 import { Otp } from '../models/Otp.js';
@@ -95,7 +96,7 @@ authRouter.post('/otp/verify', async (req, res) => {
 authRouter.post('/captain/signin', async (req, res) => {
   const { error, status, doc } = await signInWithPin(Captain, req.body.phone, req.body.pin);
   if (error) return res.status(status).json({ error });
-  res.json({ captain: doc });
+  res.json({ captain: doc, sessionToken: await issueSession('captain', doc) });
 });
 
 // Sets a new PIN once the number has been verified by OTP.
@@ -115,7 +116,7 @@ authRouter.post('/captain/reset-pin', async (req, res) => {
   captain.failedAttempts = 0;
   captain.lockedUntil = undefined;
   await captain.save();
-  res.json({ captain });
+  res.json({ captain, sessionToken: await issueSession('captain', captain) });
 });
 
 // Lets a signed-in person change their own PIN by proving the current one.

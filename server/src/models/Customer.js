@@ -7,6 +7,7 @@ const customerSchema = new mongoose.Schema(
     phone: { type: String, required: true },
     phoneNormalized: { type: String, required: true, unique: true, index: true },
     pinHash: { type: String },
+    deletionPending: { type: Boolean, default: false },
     failedAttempts: { type: Number, default: 0 },
     lockedUntil: { type: Date },
   },
@@ -19,6 +20,7 @@ customerSchema.set('toJSON', {
     delete ret._id;
     delete ret.phoneNormalized;
     delete ret.pinHash;
+    delete ret.deletionPending;
     delete ret.failedAttempts;
     delete ret.lockedUntil;
   },

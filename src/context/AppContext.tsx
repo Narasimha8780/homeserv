@@ -12,7 +12,7 @@ import type {
   Customer,
   LgdRef,
 } from '../types';
-import { api } from '../utils/api';
+import { api, accountApi, getSessionToken, saveSessionToken } from '../utils/api';
 import { translations } from '../i18n/translations';
 import { soundFx } from '../utils/audio';
 import { applyTheme, resolveTheme, type ResolvedTheme } from '../utils/theme';
@@ -93,6 +93,7 @@ interface AppContextType {
   signInCustomer: (phone: string, pin: string) => Promise<Customer>;
   resetPinWithVerification: (verificationToken: string, pin: string, role?: AccountRole) => Promise<void>;
   signOutCustomer: () => void;
+  deleteCurrentAccount: () => Promise<void>;
 
   toggleFavorite: (captainId: string) => void;
   isFavorite: (captainId: string) => boolean;
@@ -203,12 +204,61 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  // No real login system exists yet, so "which captain is this device" is remembered
-  // locally rather than defaulted to a shared demo account or picked from a list of
-  // everyone else's profiles (that was a privacy leak — any visitor could browse and
-  // view/edit any registered captain's private dashboard and KYC documents).
-  const [activeCaptainId, setActiveCaptainId] = useState<string | null>(initialPrefs.activeCaptainId || null);
-  const [currentCustomer, setCurrentCustomer] = useState<Customer | null>(initialPrefs.currentCustomer || null);
+  // Saved profile data is not proof of identity. Restore only after the server
+  // validates a session, including when upgrading from the old local login.
+  const [activeCaptainId, setCaptainId] = useState<string | null>(null);
+  const [currentCustomer, setCurrentCustomer] = useState<Customer | null>(null);
+  const setActiveCaptainId = (id: string | null) => {
+    if (!id) {
+      void accountApi('captain').signout().catch(() => {});
+      saveSessionToken('captain', null);
+    }
+    setCaptainId(id);
+  };
+
+  useEffect(() => {
+    let disposed = false;
+    const clear = (accountRole: AccountRole) => {
+      if (accountRole === 'captain') setCaptainId(null);
+      else setCurrentCustomer(null);
+    };
+    const check = async () => {
+      await Promise.all((['customer', 'captain'] as const).map(async (accountRole) => {
+        const token = getSessionToken(accountRole);
+        if (!token) { if (!disposed) clear(accountRole); return; }
+        try {
+          const result = await accountApi(accountRole).session<{ role: AccountRole; account: Customer & Captain }>();
+          if (disposed || getSessionToken(accountRole) !== token) return;
+          if (accountRole === 'customer') setCurrentCustomer(result.account);
+          else {
+            setCaptains((prev) => [...prev.filter((c) => c.id !== result.account.id), result.account]);
+            setCaptainId(result.account.id);
+          }
+        } catch {
+          // API clears invalid credentials on 401. Network failures do not log
+          // users out; restoration remains blocked until a successful check.
+          if (!disposed && !getSessionToken(accountRole)) clear(accountRole);
+        }
+      }));
+    };
+    const onSignout = (event: Event) => clear((event as CustomEvent<AccountRole>).detail);
+    void check();
+    const timer = window.setInterval(() => { if (!document.hidden) void check(); }, 15000);
+    window.addEventListener('focus', check);
+    window.addEventListener('online', check);
+    window.addEventListener('storage', check);
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('homeserv:account-signout', onSignout);
+    return () => {
+      disposed = true;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', check);
+      window.removeEventListener('online', check);
+      window.removeEventListener('storage', check);
+      document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('homeserv:account-signout', onSignout);
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -337,7 +387,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const registerCaptain = async (input: CaptainRegistrationInput): Promise<Captain> => {
-    const captain = await api.post<Captain>('/captains', input);
+    const { captain, sessionToken } = await api.post<{ captain: Captain; sessionToken: string }>('/captains', input);
+    saveSessionToken('captain', sessionToken);
     soundFx.playSuccess();
     setCaptains((prev) => [captain, ...prev]);
     setActiveCaptainId(captain.id);
@@ -351,26 +402,29 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     api.post<PhoneVerification>('/auth/otp/verify', { phone, code });
 
   const signUpCustomer = async (name: string, pin: string, verificationToken: string): Promise<Customer> => {
-    const { customer } = await api.post<{ customer: Customer }>('/customers/signup', {
+    const { customer, sessionToken } = await api.post<{ customer: Customer; sessionToken: string }>('/customers/signup', {
       name,
       pin,
       verificationToken,
     });
     soundFx.playSuccess();
+    saveSessionToken('customer', sessionToken);
     setCurrentCustomer(customer);
     return customer;
   };
 
   const signInCustomer = async (phone: string, pin: string): Promise<Customer> => {
-    const { customer } = await api.post<{ customer: Customer }>('/customers/signin', { phone, pin });
+    const { customer, sessionToken } = await api.post<{ customer: Customer; sessionToken: string }>('/customers/signin', { phone, pin });
     soundFx.playSuccess();
+    saveSessionToken('customer', sessionToken);
     setCurrentCustomer(customer);
     return customer;
   };
 
   const signInCaptain = async (phone: string, pin: string): Promise<Captain> => {
-    const { captain } = await api.post<{ captain: Captain }>('/auth/captain/signin', { phone, pin });
+    const { captain, sessionToken } = await api.post<{ captain: Captain; sessionToken: string }>('/auth/captain/signin', { phone, pin });
     soundFx.playSuccess();
+    saveSessionToken('captain', sessionToken);
     setCaptains((prev) => (prev.some((c) => c.id === captain.id) ? prev : [captain, ...prev]));
     setActiveCaptainId(captain.id);
     return captain;
@@ -383,18 +437,44 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     role: AccountRole = 'customer',
   ) => {
     if (role === 'captain') {
-      const { captain } = await api.post<{ captain: Captain }>('/auth/captain/reset-pin', { verificationToken, pin });
+      const { captain, sessionToken } = await api.post<{ captain: Captain; sessionToken: string }>('/auth/captain/reset-pin', { verificationToken, pin });
+      saveSessionToken('captain', sessionToken);
       setCaptains((prev) => (prev.some((c) => c.id === captain.id) ? prev : [captain, ...prev]));
       setActiveCaptainId(captain.id);
     } else {
-      const { customer } = await api.post<{ customer: Customer }>('/customers/reset-pin', { verificationToken, pin });
+      const { customer, sessionToken } = await api.post<{ customer: Customer; sessionToken: string }>('/customers/reset-pin', { verificationToken, pin });
+      saveSessionToken('customer', sessionToken);
       setCurrentCustomer(customer);
     }
     soundFx.playSuccess();
   };
 
   const signOutCustomer = () => {
+    void accountApi('customer').signout().catch(() => {});
+    saveSessionToken('customer', null);
     setCurrentCustomer(null);
+  };
+
+  const deleteCurrentAccount = async () => {
+    const accountRole = role === 'captain' ? 'captain' : 'customer';
+    const deletedId = accountRole === 'captain' ? activeCaptainId : currentCustomer?.id;
+    if (!deletedId || !getSessionToken(accountRole)) throw new Error('Please sign in again before deleting your account.');
+    await accountApi(accountRole).delete();
+    saveSessionToken(accountRole, null);
+    if (accountRole === 'captain') {
+      setCaptainId(null);
+      setCaptains((prev) => prev.filter((c) => c.id !== deletedId));
+      setReviews((prev) => prev.filter((r) => r.captainId !== deletedId));
+    } else {
+      setCurrentCustomer(null);
+      setFavorites([]);
+      setReviews([]);
+      void api.get<Review[]>('/reviews').then(setReviews).catch(() => {});
+    }
+    setRole('customer');
+    setCustomerTab('home');
+    setSelectedCategoryId(null);
+    setSearchQuery('');
   };
 
   const updateCaptainProfile = (id: string, updates: Partial<Captain>) => {
@@ -446,7 +526,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setTheme('dark');
     setSelectedCityId(null);
     setActiveCaptainId(null);
-    setCurrentCustomer(null);
+    signOutCustomer();
     loadAll();
   };
 
@@ -491,6 +571,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         signInCustomer,
         resetPinWithVerification,
         signOutCustomer,
+        deleteCurrentAccount,
         toggleFavorite,
         isFavorite,
         recordContactClick,

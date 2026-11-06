@@ -1,3 +1,4 @@
+import { requireAccount } from '../middleware/accountAuth.js';
 import { Router } from 'express';
 import { Review } from '../models/Review.js';
 import { Captain } from '../models/Captain.js';
@@ -9,8 +10,10 @@ reviewsRouter.get('/', async (_req, res) => {
   res.json(reviews);
 });
 
-reviewsRouter.post('/', async (req, res) => {
-  const { captainId, customerName, rating, comment } = req.body;
+reviewsRouter.post('/', requireAccount, async (req, res) => {
+  if (req.accountAuth.session.role !== 'customer') return res.status(403).json({ error: 'Sign in as a customer to review.' });
+  const { captainId, rating, comment } = req.body;
+  const customerName = req.accountAuth.account.name;
   if (!captainId || !customerName || !rating) {
     return res.status(400).json({ error: 'captainId, customerName and rating are required' });
   }
@@ -21,6 +24,7 @@ reviewsRouter.post('/', async (req, res) => {
   const review = await Review.create({
     _id: `rev-${Date.now()}`,
     captainId,
+    customerId: String(req.accountAuth.account._id),
     customerName: customerName.trim() || 'Anonymous',
     rating,
     comment: (comment || '').trim(),

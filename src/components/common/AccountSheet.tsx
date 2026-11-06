@@ -1,3 +1,4 @@
+import { DeleteAccountDialog } from './DeleteAccountDialog';
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import type { AppTheme } from '../../types';
@@ -67,9 +68,10 @@ const Row: React.FC<{ icon: React.ReactNode; label: string; hint?: React.ReactNo
 export const AccountSheet: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onClose }) => {
   const {
     role, setRole, setCustomerTab, setSelectedCategoryId, setSearchQuery, language, setLanguage, theme, setTheme,
-    currentCustomer, signOutCustomer, currentCaptain, setActiveCaptainId, favorites, resetToDefault, t,
+    currentCustomer, signOutCustomer, deleteCurrentAccount, currentCaptain, setActiveCaptainId, favorites, resetToDefault, t,
   } = useApp();
   const [helpOpen, setHelpOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const THEMES: { id: AppTheme; label: string; icon: React.ElementType }[] = [
     { id: 'dark', label: t('themeDark'), icon: Moon },
@@ -80,7 +82,7 @@ export const AccountSheet: React.FC<{ open: boolean; onClose: () => void }> = ({
   const profile =
     role === 'captain' && currentCaptain
       ? { name: currentCaptain.name, sub: currentCaptain.phone, avatar: currentCaptain.avatar, tag: 'Captain' }
-      : currentCustomer
+      : role === 'customer' && currentCustomer
       ? { name: currentCustomer.name, sub: currentCustomer.phone, avatar: undefined, tag: 'Customer' }
       : null;
 
@@ -116,7 +118,11 @@ export const AccountSheet: React.FC<{ open: boolean; onClose: () => void }> = ({
               onClick={() => go(() => { setCustomerTab('favorites'); setSearchQuery(''); })}
             />
           )}
-          <a href="/delete-account" className="block rounded-2xl px-3.5 py-3 text-sm font-semibold text-danger-ink underline underline-offset-4">Request account deletion</a>
+          {profile ? (
+            <button type="button" onClick={() => setDeleteOpen(true)} className="block w-full rounded-2xl px-3.5 py-3 text-left text-sm font-semibold text-danger-ink">Delete account</button>
+          ) : (
+            <a href="/delete-account" className="block rounded-2xl px-3.5 py-3 text-sm font-semibold text-ink-2 underline underline-offset-4">Account deletion information</a>
+          )}
           <Row icon={<CircleHelp className="w-[18px] h-[18px]" />} label={t('help')} onClick={() => setHelpOpen(true)} />
         </div>
 
@@ -210,6 +216,12 @@ export const AccountSheet: React.FC<{ open: boolean; onClose: () => void }> = ({
 
         <p className="mt-2 text-center text-[11px] text-ink-3">HomeServ · Free local services directory</p>
       </SheetBody>
+      {deleteOpen && <DeleteAccountDialog open={deleteOpen} accountLabel={role === 'captain' ? 'Captain' : 'customer'}
+        onCancel={() => setDeleteOpen(false)} onDelete={async () => {
+          await deleteCurrentAccount();
+          setDeleteOpen(false);
+          onClose();
+        }} />}
       <HelpSheet open={helpOpen} onClose={() => setHelpOpen(false)} />
     </Sheet>
   );
