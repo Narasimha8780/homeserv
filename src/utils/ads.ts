@@ -3,7 +3,7 @@ import { AdMob, AdmobConsentStatus } from '@capacitor-community/admob';
 
 export const adsEnabled = Capacitor.getPlatform() === 'android' && import.meta.env.VITE_ADMOB_ENABLED === 'true';
 export const testAds = import.meta.env.VITE_ADMOB_TEST_MODE !== 'false';
-export const bannerId = testAds ? 'ca-app-pub-3940256099942544/6300978111' : import.meta.env.VITE_ADMOB_BANNER_ID;
+export const bannerId = testAds ? 'ca-app-pub-3940256099942544/6300978111' : (import.meta.env.VITE_ADMOB_BANNER_ID || 'ca-app-pub-6834916350431747/1992769672');
 let initialization: Promise<boolean> | undefined;
 
 export function prepareAds(): Promise<boolean> {

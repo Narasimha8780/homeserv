@@ -11,9 +11,9 @@ android {
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "in.homeserv.app"
-        // Google's sample app ID is safe for test builds. Override locally with
+        // HomeServ's public AdMob app ID. Override locally with
         // -PADMOB_APP_ID=ca-app-pub-...~... before enabling live advertising.
-        manifestPlaceholders = [admobAppId: project.findProperty('ADMOB_APP_ID') ?: 'ca-app-pub-3940256099942544~3347511713']
+        manifestPlaceholders = [admobAppId: project.findProperty('ADMOB_APP_ID') ?: 'ca-app-pub-6834916350431747~8837379629']
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 12

@@ -2,8 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'vite';
 
-async function load(t, { platform = 'android', enabled = true, consent, formConsent, fail = false } = {}) {
+async function load(t, { platform = 'android', enabled = true, testMode = true, consent, formConsent, fail = false } = {}) {
   const previous = process.env.VITE_ADMOB_ENABLED;
+  const previousTestMode = process.env.VITE_ADMOB_TEST_MODE;
+  process.env.VITE_ADMOB_TEST_MODE = String(testMode);
+  t.after(() => { if (previousTestMode === undefined) delete process.env.VITE_ADMOB_TEST_MODE; else process.env.VITE_ADMOB_TEST_MODE = previousTestMode; });
   process.env.VITE_ADMOB_ENABLED = String(enabled);
   t.after(() => { if (previous === undefined) delete process.env.VITE_ADMOB_ENABLED; else process.env.VITE_ADMOB_ENABLED = previous; });
   const calls = [];
@@ -14,7 +17,7 @@ async function load(t, { platform = 'android', enabled = true, consent, formCons
   };
   const server = await createServer({
     configFile: false, ssr: { noExternal: ['@capacitor/core', '@capacitor-community/admob'] }, server: { middlewareMode: true, hmr: false }, appType: 'custom',
-    define: { 'import.meta.env.VITE_ADMOB_ENABLED': JSON.stringify(String(enabled)), 'import.meta.env.VITE_ADMOB_TEST_MODE': JSON.stringify('true') },
+    define: { 'import.meta.env.VITE_ADMOB_ENABLED': JSON.stringify(String(enabled)), 'import.meta.env.VITE_ADMOB_TEST_MODE': JSON.stringify(String(testMode)) },
     plugins: [{ name: 'ad-sdk-test-adapter', enforce: 'pre',
       resolveId(id) { if (id === '@capacitor/core' || id === '@capacitor-community/admob') return '\0mock:' + id; },
       load(id) {
@@ -53,4 +56,12 @@ test('explicitly disabled Android build never requests consent or initializes', 
   const ads = await load(t, { enabled: false });
   assert.equal(await ads.prepareAds(), false);
   assert.deepEqual(ads.calls, []);
+});
+
+
+test('live mode selects the configured HomeServ banner while retaining consent gating', async (t) => {
+  const ads = await load(t, { testMode: false, consent: { canRequestAds: true } });
+  assert.equal(ads.bannerId, 'ca-app-pub-6834916350431747/1992769672');
+  assert.equal(await ads.prepareAds(), true);
+  assert.deepEqual(ads.calls, ['consent', ['initialize', { initializeForTesting: false }]]);
 });

@@ -83,7 +83,7 @@ Suggested release notes: Added privacy information, account deletion with confir
 
 This code uses only a bottom banner, no interstitial, rewarded, app-open or full-screen ads. A banner does not block users for 3–5 seconds. It stays in its reserved strip while the signed-in customer directory is visible. Do not implement a 3-second refresh or hide/click an ad automatically to manufacture short impressions; let the SDK manage approved refresh behavior.
 
-Banner integration uses @capacitor-community/admob 8.3.0. Ads are OFF by default. A test APK can be built with VITE_ADMOB_ENABLED=true and VITE_ADMOB_TEST_MODE=true; it uses Google's demo banner ID. Google's demo Android app ID is the Gradle default. Test ads do not earn money. An actual native test device, working AdMob UMP setup and network access are needed to validate consent and rendering. No real ad impression or revenue has been verified here.
+Banner integration uses @capacitor-community/admob 8.3.0. Ads are OFF by default. A test APK can be built with VITE_ADMOB_ENABLED=true and VITE_ADMOB_TEST_MODE=true; it uses Google's demo banner ID. HomeServ's Android app ID is now the Gradle default; test mode still selects Google's demo banner unit. Test ads do not earn money. An actual native test device, working AdMob UMP setup and network access are needed to validate consent and rendering. No real ad impression or revenue has been verified here.
 
 Before requesting ads, the app requests Google's UMP consent information and shows a consent form when required. It initializes ads only if canRequestAds is true. If consent/network setup fails, the app continues without a banner. Account settings include Ad privacy choices. The banner is hidden while dialogs/sheets or form fields are active and when the app is backgrounded. Layout reserves 50dp for the banner plus a 16dp separation buffer and raises bottom navigation. Physical-device checks must confirm safe-area, keyboard, rotation and modal behavior.
 
@@ -94,7 +94,7 @@ To turn on revenue:
 3. Configure Privacy & messaging in AdMob (including applicable consent messages), decide the actual customer target audience, and apply any child-directed/under-age settings required for that audience. The Captain 18+ rule alone does not establish the age of all customers. Review SDK disclosures, the privacy policy and Play Data Safety before enabling live advertising.
 4. Set the real app ID through ORG_GRADLE_PROJECT_ADMOB_APP_ID or local Gradle property ADMOB_APP_ID. For the web asset build set VITE_ADMOB_ENABLED=true, VITE_ADMOB_TEST_MODE=false and VITE_ADMOB_BANNER_ID to the real banner unit. Rebuild and sign a new version. Never pair a live banner unit with the Google demo app ID. Keep test mode for development and test devices; never click your own live ads.
 5. Set the Play Contains ads declaration accurately for the distributed build. The advertising SDK may merge the Advertising ID permission even when the feature is off: inspect the merged release manifest and complete the related Console declaration. Adding ads later is allowed; update declarations before releasing that version.
-6. Add a developer website in the Play listing. Publish app-ads.txt at https://home-serv.in/app-ads.txt using the EXACT publisher record supplied by your AdMob account. No record is generated here because the real publisher ID is unknown. Complete AdMob app verification/readiness checks; availability of ads/revenue is not guaranteed simply by installing an SDK.
+6. Add a developer website in the Play listing. Publish app-ads.txt at https://home-serv.in/app-ads.txt using the EXACT publisher record supplied by your AdMob account. The repository now includes public/app-ads.txt for publisher pub-6834916350431747; deploy the website and compare its line against the record shown in your AdMob account. Complete AdMob app verification/readiness checks; availability of ads/revenue is not guaranteed simply by installing an SDK.
 
 A free app can earn from ads. If you published it as Free, do not assume you can later change the same package to a paid download; use supported monetization options such as ads or appropriately implemented in-app purchases. Digital subscriptions or paid in-app features may require Google Play Billing. They are not implemented in this release.
 
@@ -109,3 +109,14 @@ References:
 ## Download the test APK from GitHub
 
 The cloud workspace file viewer may not provide a Download button. Use the repository's **Actions → Download Android test APK** workflow instead. It runs when the workflow is first added to main, and can be rerun with **Run workflow**. After a successful run, scroll to **Artifacts** and download **HomeServ-Android-test-APK** while signed in to GitHub. Extract the downloaded ZIP and transfer app-debug.apk to your Android phone. This is a debug-signed test build with Google test ads; it is not a Play Store release. Artifacts expire after 14 days; rerun the workflow for a new copy. The matching production API must be deployed before testing.
+
+
+## Configured HomeServ AdMob identifiers
+
+- Android app ID: `ca-app-pub-6834916350431747~8837379629`
+- Banner ad unit: `ca-app-pub-6834916350431747/1992769672`
+- Publisher: `pub-6834916350431747`
+
+These are public identifiers, not credentials. The Android manifest uses the actual HomeServ app ID. Test mode remains the default and always chooses Google's demo banner, even though the live banner ID is configured. GitHub's Download Android test APK workflow explicitly enables test mode. Real ad requests require VITE_ADMOB_ENABLED=true and VITE_ADMOB_TEST_MODE=false at build time, completion of consent setup, and any required AdMob app/Play review. Web builds do not request AdMob ads.
+
+Deploy the website so https://home-serv.in/app-ads.txt serves the single Google publisher record as plain text. Check the record against AdMob's app-ads.txt instructions and use its verification action after the app's developer website/store association is configured. Saving these files does not itself verify the app in AdMob, activate live ads, or create earnings.
