@@ -1,9 +1,14 @@
-name: Deploy to AWS (ECR + App Runner)
+name: Deploy to AWS (ECR + ECS)
 
 on:
   push:
     branches: [github-actions]
   workflow_dispatch:
+
+env:
+  ECS_CLUSTER: homeserv-cluster
+  ECS_API_SERVICE: homeserv-api-e6a9
+  DEFAULT_AWS_API_URL: https://ho-f4142afe2d944877b4e2cbdece69c7a8.ecs.ap-southeast-2.on.aws/api
 
 jobs:
   deploy-api:
@@ -39,17 +44,12 @@ jobs:
           docker push "$IMAGE_LATEST"
           echo "IMAGE_SHA=$IMAGE_SHA" >> $GITHUB_ENV
 
-      - name: Deploy API to App Runner
-        env:
-          SERVICE_ARN: ${{ secrets.APPRUNNER_API_SERVICE_ARN }}
+      - name: Deploy API to ECS
         run: |
-          if [ -z "$SERVICE_ARN" ]; then
-            echo "Skipping App Runner deploy: APPRUNNER_API_SERVICE_ARN secret not set yet."
-            exit 0
-          fi
-          aws apprunner update-service \
-            --service-arn "$SERVICE_ARN" \
-            --source-configuration "{\"ImageRepository\":{\"ImageIdentifier\":\"$IMAGE_SHA\",\"ImageRepositoryType\":\"ECR\",\"ImageConfiguration\":{\"Port\":\"4000\"}}}"
+          aws ecs update-service \
+            --cluster "${{ env.ECS_CLUSTER }}" \
+            --service "${{ env.ECS_API_SERVICE }}" \
+            --force-new-deployment
 
   deploy-web:
     name: Build & Deploy Frontend (AWS)
@@ -77,11 +77,12 @@ jobs:
       - name: Build and push Web image
         env:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          API_URL: ${{ secrets.AWS_VITE_API_URL || env.DEFAULT_AWS_API_URL }}
         run: |
           IMAGE_SHA="$REGISTRY/homeserv-web:${{ github.sha }}"
           IMAGE_LATEST="$REGISTRY/homeserv-web:latest"
           docker build \
-            --build-arg VITE_API_URL="${{ secrets.VITE_API_URL }}" \
+            --build-arg VITE_API_URL="$API_URL" \
             -t "$IMAGE_SHA" \
             -t "$IMAGE_LATEST" \
             -f Dockerfile .
@@ -89,14 +90,15 @@ jobs:
           docker push "$IMAGE_LATEST"
           echo "IMAGE_SHA=$IMAGE_SHA" >> $GITHUB_ENV
 
-      - name: Deploy Frontend to App Runner
+      - name: Deploy Frontend to ECS
         env:
-          SERVICE_ARN: ${{ secrets.APPRUNNER_WEB_SERVICE_ARN }}
+          SERVICE_NAME: ${{ secrets.ECS_WEB_SERVICE }}
         run: |
-          if [ -z "$SERVICE_ARN" ]; then
-            echo "Skipping App Runner deploy: APPRUNNER_WEB_SERVICE_ARN secret not set yet."
+          if [ -z "$SERVICE_NAME" ]; then
+            echo "Skipping ECS deploy: ECS_WEB_SERVICE secret not set yet."
             exit 0
           fi
-          aws apprunner update-service \
-            --service-arn "$SERVICE_ARN" \
-            --source-configuration "{\"ImageRepository\":{\"ImageIdentifier\":\"$IMAGE_SHA\",\"ImageRepositoryType\":\"ECR\",\"ImageConfiguration\":{\"Port\":\"8080\"}}}"
+          aws ecs update-service \
+            --cluster "${{ env.ECS_CLUSTER }}" \
+            --service "$SERVICE_NAME" \
+            --force-new-deployment
