@@ -1,0 +1,99 @@
+name: HomeServ EKS
+on:
+  push:
+    branches: [eks]
+  pull_request:
+    branches: [eks]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: ap-southeast-2
+  RELEASE: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mongo:
+        image: mongo:7
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1})'"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+      - run: npm ci && npm ci --prefix server
+      - run: node --test --test-concurrency=1 tests/*.test.mjs server/test/*.test.js
+        env:
+          MONGODB_TEST_URI: mongodb://127.0.0.1:27017/homeserv_test
+      - run: bash deploy/eks/render.sh example.com "$RELEASE" > /dev/null
+      - name: Build and check containers
+        run: |
+          VITE_API_URL=/api npm run build
+          mv dist deploy/eks/
+          docker build -t homeserv-web deploy/eks
+          docker build -t homeserv-api server
+          docker run --rm --add-host homeserv-api:127.0.0.1 homeserv-web nginx -t
+      - name: Package tested images
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/eks' && vars.EKS_ROLE_ARN != '' && vars.EKS_CLUSTER != ''
+        run: docker save homeserv-api homeserv-web | gzip > "$RUNNER_TEMP/images.tar.gz"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/eks' && vars.EKS_ROLE_ARN != '' && vars.EKS_CLUSTER != ''
+        with:
+          name: images
+          path: ${{ runner.temp }}/images.tar.gz
+          retention-days: 1
+
+  deploy:
+    needs: ci
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/eks' && vars.EKS_ROLE_ARN != '' && vars.EKS_CLUSTER != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: homeserv-eks
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      CLUSTER: ${{ vars.EKS_CLUSTER }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: images
+          path: ${{ runner.temp }}
+      - run: docker load -i "$RUNNER_TEMP/images.tar.gz"
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.EKS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: aws-actions/amazon-ecr-login@v2
+        id: ecr
+      - name: Validate, publish and deploy
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          set -euo pipefail
+          aws eks update-kubeconfig --name "$CLUSTER"
+          manifest="$RUNNER_TEMP/release.yaml"
+          bash deploy/eks/render.sh "$REGISTRY" "$RELEASE" > "$manifest"
+          kubectl apply --dry-run=server -f "$manifest"
+          for app in homeserv-api homeserv-web; do
+            docker tag "$app" "$REGISTRY/$app:$RELEASE"
+            docker push "$REGISTRY/$app:$RELEASE"
+          done
+          kubectl apply -f "$manifest"
+          for app in homeserv-api homeserv-web; do
+            kubectl -n homeserv rollout status deployment/"$app" --timeout=5m
+          done
+          echo "Deployed $RELEASE to $CLUSTER" >> "$GITHUB_STEP_SUMMARY"
