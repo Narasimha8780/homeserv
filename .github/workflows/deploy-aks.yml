@@ -24,8 +24,8 @@ jobs:
           --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1})'"
           --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -47,13 +47,14 @@ jobs:
           mv dist deploy/eks/
           docker build -t homeserv-web deploy/eks
           docker build -t homeserv-api server
+          trap 'docker rm -f homeserv-web homeserv-api >/dev/null 2>&1 || true' EXIT
           docker run -d --name homeserv-api --network "${{ job.services.mongo.network }}" -e PORT=4000 -e MONGODB_URI=mongodb://mongo:27017/homeserv_ci homeserv-api
           docker run -d --name homeserv-web --network "${{ job.services.mongo.network }}" -p 127.0.0.1:18080:8080 homeserv-web
           bash deploy/aks/check.sh
       - name: Package tested images
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/aks' && vars.AKS_DEPLOY_ENABLED == 'true'
         run: docker save homeserv-api homeserv-web | gzip > "$RUNNER_TEMP/images.tar.gz"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/aks' && vars.AKS_DEPLOY_ENABLED == 'true'
         with:
           name: images
@@ -74,18 +75,18 @@ jobs:
       CLUSTER: ${{ vars.AKS_CLUSTER }}
       ACR: ${{ vars.ACR_NAME }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: images
           path: ${{ runner.temp }}
       - run: docker load -i "$RUNNER_TEMP/images.tar.gz"
-      - uses: azure/login@v2
+      - uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      - uses: azure/use-kubelogin@v1
+      - uses: azure/use-kubelogin@v1.3
         with:
           kubelogin-version: latest
       - name: Connect to AKS as a cluster user
