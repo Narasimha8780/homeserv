@@ -1,0 +1,123 @@
+name: HomeServ AKS
+on:
+  push:
+    branches: [aks]
+  pull_request:
+    branches: [aks]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RELEASE: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mongo:
+        image: mongo:7
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1})'"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+      - run: npm ci && npm ci --prefix server
+      - run: node --test --test-concurrency=1 tests/*.test.mjs server/test/*.test.js
+        env:
+          MONGODB_TEST_URI: mongodb://127.0.0.1:27017/homeserv_test
+      - name: Render AKS resources
+        run: |
+          digest="sha256:$(printf '%064d' 1)"
+          bash deploy/aks/render.sh test.azurecr.io "$digest" "$digest" > "$RUNNER_TEMP/check.yaml"
+          test "$(grep -c 'image: test.azurecr.io/' "$RUNNER_TEMP/check.yaml")" = 2
+      - name: Build and check containers
+        run: |
+          VITE_API_URL=/api npm run build
+          mv dist deploy/eks/
+          docker build -t homeserv-web deploy/eks
+          docker build -t homeserv-api server
+          docker run -d --name homeserv-api --network "${{ job.services.mongo.network }}" -e PORT=4000 -e MONGODB_URI=mongodb://mongo:27017/homeserv_ci homeserv-api
+          docker run -d --name homeserv-web --network "${{ job.services.mongo.network }}" -p 127.0.0.1:18080:8080 homeserv-web
+          bash deploy/aks/check.sh
+      - name: Package tested images
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/aks' && vars.AKS_DEPLOY_ENABLED == 'true'
+        run: docker save homeserv-api homeserv-web | gzip > "$RUNNER_TEMP/images.tar.gz"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/aks' && vars.AKS_DEPLOY_ENABLED == 'true'
+        with:
+          name: images
+          path: ${{ runner.temp }}/images.tar.gz
+          retention-days: 1
+
+  deploy:
+    needs: ci
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/aks' && vars.AKS_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: homeserv-aks
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      CLUSTER: ${{ vars.AKS_CLUSTER }}
+      ACR: ${{ vars.ACR_NAME }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: images
+          path: ${{ runner.temp }}
+      - run: docker load -i "$RUNNER_TEMP/images.tar.gz"
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - uses: azure/use-kubelogin@v1
+        with:
+          kubelogin-version: latest
+      - name: Connect to AKS as a cluster user
+        run: |
+          az aks get-credentials -g "$GROUP" -n "$CLUSTER" --overwrite-existing
+          kubelogin convert-kubeconfig -l azurecli
+          kubectl auth can-i patch deployments -n homeserv
+      - name: Push tested images and render by digest
+        run: |
+          set -euo pipefail
+          registry=$(az acr show -n "$ACR" --query loginServer -o tsv)
+          az acr login -n "$ACR"
+          digests=()
+          for app in homeserv-api homeserv-web; do
+            image="$registry/$app:$RELEASE"
+            docker tag "$app" "$image"
+            docker push "$image"
+            digest=$(az acr repository show -n "$ACR" --image "$app:$RELEASE" --query digest -o tsv)
+            digests+=("$digest")
+            echo "- $app @ $digest" >> "$GITHUB_STEP_SUMMARY"
+          done
+          bash deploy/aks/render.sh "$registry" "${digests[@]}" > "$RUNNER_TEMP/aks.yaml"
+      - name: Apply and verify the release
+        run: |
+          set -euo pipefail
+          kubectl apply --dry-run=server -f "$RUNNER_TEMP/aks.yaml"
+          kubectl apply -f "$RUNNER_TEMP/aks.yaml"
+          for app in homeserv-api homeserv-web; do
+            kubectl -n homeserv rollout status deployment/"$app" --timeout=5m
+          done
+          kubectl -n homeserv port-forward svc/homeserv-web 18080:80 &
+          proxy=$!
+          trap 'kill "$proxy" 2>/dev/null || true' EXIT
+          bash deploy/aks/check.sh
+          echo "Verified $RELEASE in $CLUSTER" >> "$GITHUB_STEP_SUMMARY"
