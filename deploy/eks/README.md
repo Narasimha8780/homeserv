@@ -1,11 +1,37 @@
 # HomeServ on Amazon EKS
 
 Push to `eks` or open a pull request targeting it to run the HomeServ EKS workflow.
-CI uses a disposable MongoDB database. Deployment runs only for pushes or manual
-runs on `eks` when both repository variables below exist. Leave them unset for
-CI only. The workflow creates no cluster, database, ingress or load balancer.
+CI uses a disposable MongoDB database. Pull requests run CI only. For pushes to
+`eks`, repository Actions variables enable each subsequent job.
 
-## One-time setup in ap-southeast-2
+| Variables configured | Result |
+| --- | --- |
+| None | Tests and container builds only |
+| `ECR_ROLE_ARN` | Also publish both images to ECR and verify the digests |
+| `ECR_ROLE_ARN`, `EKS_CLUSTER`, `EKS_ROLE_ARN` | Also apply the manifests and wait for both rollouts |
+
+The workflow creates no cluster, database, ingress or load balancer. Publishing
+uses unique release tags and leaves the ECS `latest` tags alone. Check the
+publish job summary for both digests. Registry storage can incur charges.
+
+## Publish to ECR in ap-southeast-2
+
+1. Use the private `homeserv-api` and `homeserv-web` repositories.
+2. Configure the GitHub IAM OIDC provider `token.actions.githubusercontent.com`.
+   For each role, allow `sts:AssumeRoleWithWebIdentity` only for audience
+   `sts.amazonaws.com` and subject
+   `repo:Narasimha8780@112858631/homeserv@1399451797:ref:refs/heads/eks`.
+   Protect the branch and review workflow changes.
+3. Grant the publisher `ecr:GetAuthorizationToken` on * and the following
+   permissions on both repositories in the selected account and region only.
+
+   - `ecr:BatchCheckLayerAvailability`, `ecr:InitiateLayerUpload`, `ecr:DescribeImages`
+   - `ecr:UploadLayerPart`, `ecr:CompleteLayerUpload`, `ecr:PutImage`, `ecr:BatchGetImage`
+
+4. Set the repository variable `ECR_ROLE_ARN` to the publisher role ARN before
+   pushing to `eks`. No static AWS keys are needed.
+
+## Optional EKS setup in ap-southeast-2
 
 1. Choose an EKS cluster with Linux amd64 nodes and enough capacity for two
    replicas per service plus rolling updates. The runner needs network access
@@ -14,16 +40,9 @@ CI only. The workflow creates no cluster, database, ingress or load balancer.
 2. Verify the node role can pull from the private ECR repositories
    `homeserv-api` and `homeserv-web`. Apply a retention policy that keeps
    deployed versions available for rollback.
-3. Configure GitHub OIDC in IAM with provider `token.actions.githubusercontent.com`.
-   Allow `sts:AssumeRoleWithWebIdentity` only for audience `sts.amazonaws.com`
-   and subject `repo:Narasimha8780/homeserv:ref:refs/heads/eks`.
-   Protect the branch and review workflow changes.
-   Grant the role `eks:DescribeCluster` on the selected cluster,
-   `ecr:GetAuthorizationToken` on *, and these permissions on both repositories
-   in the selected account and region only.
-
-   - `ecr:BatchCheckLayerAvailability`, `ecr:InitiateLayerUpload`
-   - `ecr:UploadLayerPart`, `ecr:CompleteLayerUpload`, `ecr:PutImage`, `ecr:BatchGetImage`
+3. Create an EKS deployment role with the same OIDC trust conditions as above.
+   Grant it `eks:DescribeCluster` on the selected cluster. Use its ARN as
+   `ROLE_ARN` in the commands below.
 
 4. As cluster administrator, select and verify the target context. Create
    an EKS standard access entry for the IAM role with group `homeserv-deployers`

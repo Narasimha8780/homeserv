@@ -46,18 +46,57 @@ jobs:
           docker build -t homeserv-api server
           docker run --rm --add-host homeserv-api:127.0.0.1 homeserv-web nginx -t
       - name: Package tested images
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/eks' && vars.EKS_ROLE_ARN != '' && vars.EKS_CLUSTER != ''
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/eks' && vars.ECR_ROLE_ARN != ''
         run: docker save homeserv-api homeserv-web | gzip > "$RUNNER_TEMP/images.tar.gz"
       - uses: actions/upload-artifact@v4
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/eks' && vars.EKS_ROLE_ARN != '' && vars.EKS_CLUSTER != ''
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/eks' && vars.ECR_ROLE_ARN != ''
         with:
           name: images
           path: ${{ runner.temp }}/images.tar.gz
           retention-days: 1
 
-  deploy:
+  publish:
     needs: ci
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/eks' && vars.EKS_ROLE_ARN != '' && vars.EKS_CLUSTER != ''
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/eks' && vars.ECR_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      registry: ${{ steps.ecr.outputs.registry }}
+      release: ${{ steps.release.outputs.tag }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: images
+          path: ${{ runner.temp }}
+      - run: docker load -i "$RUNNER_TEMP/images.tar.gz"
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.ECR_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: aws-actions/amazon-ecr-login@v2
+        id: ecr
+      - name: Publish tested images to ECR
+        id: release
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          set -euo pipefail
+          for app in homeserv-api homeserv-web; do
+            image="$REGISTRY/$app:$RELEASE"
+            docker tag "$app" "$image"
+            docker push "$image"
+            digest=$(aws ecr describe-images --repository-name "$app" --image-ids imageTag="$RELEASE" --query 'imageDetails[0].imageDigest' --output text)
+            [[ "$digest" == sha256:* ]]
+            echo "- $app:$RELEASE ($digest)" >> "$GITHUB_STEP_SUMMARY"
+          done
+          echo "tag=$RELEASE" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: publish
+    if: vars.EKS_ROLE_ARN != '' && vars.EKS_CLUSTER != ''
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency: homeserv-eks
@@ -66,34 +105,23 @@ jobs:
       id-token: write
     env:
       CLUSTER: ${{ vars.EKS_CLUSTER }}
+      REGISTRY: ${{ needs.publish.outputs.registry }}
+      TAG: ${{ needs.publish.outputs.release }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: images
-          path: ${{ runner.temp }}
-      - run: docker load -i "$RUNNER_TEMP/images.tar.gz"
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.EKS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
-      - uses: aws-actions/amazon-ecr-login@v2
-        id: ecr
-      - name: Validate, publish and deploy
-        env:
-          REGISTRY: ${{ steps.ecr.outputs.registry }}
+      - name: Validate and deploy to EKS
         run: |
           set -euo pipefail
           aws eks update-kubeconfig --name "$CLUSTER"
           manifest="$RUNNER_TEMP/release.yaml"
-          bash deploy/eks/render.sh "$REGISTRY" "$RELEASE" > "$manifest"
+          bash deploy/eks/render.sh "$REGISTRY" "$TAG" > "$manifest"
           kubectl apply --dry-run=server -f "$manifest"
-          for app in homeserv-api homeserv-web; do
-            docker tag "$app" "$REGISTRY/$app:$RELEASE"
-            docker push "$REGISTRY/$app:$RELEASE"
-          done
           kubectl apply -f "$manifest"
           for app in homeserv-api homeserv-web; do
             kubectl -n homeserv rollout status deployment/"$app" --timeout=5m
           done
-          echo "Deployed $RELEASE to $CLUSTER" >> "$GITHUB_STEP_SUMMARY"
+          echo "Deployed $TAG to $CLUSTER" >> "$GITHUB_STEP_SUMMARY"
